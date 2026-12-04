@@ -450,6 +450,7 @@ public class Cube {
         Add = U(Add);
       }
     }
+    do {
     while (whiteEdgeCheck(redFace)) { //Re-checks all the side faces for white edges
       while (yellowFace[1][2] == 0) {
         Add = D(Add);
@@ -509,6 +510,7 @@ public class Cube {
         Add = D(Add);
       }
     }
+    } while (whiteEdgeCheck(redFace) || whiteEdgeCheck(orangeFace) || whiteEdgeCheck(blueFace) || whiteEdgeCheck(greenFace)); //R and L turns above can knock a top edge onto red or orange after they were already checked
     while (whiteEdgeCheck(whiteFace)) { //Inserts white edges from top side down
       while (yellowFace[0][1] == 0)
         Add = D(Add);
@@ -651,6 +653,7 @@ public class Cube {
       Add2 = D(Add2);
       Add2 = Bp(Add2);
     }
+    do {
     while (whiteCornerCheck(yellowFace)) { //Inserts corners from yellow layer down to the white layer
       if (whiteFace[2][2] != 0) { //Makes sure it does not remove any white edges in the correct spot already
         while (yellowFace[2][0] != 0) {
@@ -844,7 +847,10 @@ public class Cube {
           Add2 = Lp(Add2);
         }
       }
-    } // White corners in are, but possibly not in right order, next code changes the order to the correct spot
+    }
+    } while (whiteCornerCheck(yellowFace) || redFace[2][0] == 0 || redFace[2][2] == 0 || blueFace[2][0] == 0 || blueFace[2][2] == 0
+        || orangeFace[2][0] == 0 || orangeFace[2][2] == 0 || greenFace[2][0] == 0 || greenFace[2][2] == 0); //Side-corner inserts can twist a white corner to face down onto yellow
+    // White corners in are, but possibly not in right order, next code changes the order to the correct spot
     if (redFace[0][0] != 1 && greenFace[0][2] != 4) {
       if (greenFace[0][0] == 1 && orangeFace[0][2] == 4) {
         Add2 = B(Add2);

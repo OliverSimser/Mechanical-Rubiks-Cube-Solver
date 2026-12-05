@@ -1,1 +1,168 @@
-//a
+import SwiftUI
+import AVFoundation
+
+@main
+struct CubeMimicApp: App {
+    var body: some Scene { WindowGroup { ContentView() } }
+}
+
+extension CubeColor {
+    var swiftUIColor: Color {
+        switch self {
+        case .white: return .white
+        case .red: return .red
+        case .blue: return Color(red: 0.12, green: 0.53, blue: 1)
+        case .orange: return Color(red: 1, green: 0.43, blue: 0)
+        case .green: return .green
+        case .yellow: return .yellow
+        }
+    }
+}
+
+struct ContentView: View {
+    @StateObject private var model = AppModel()
+
+    var body: some View {
+        ZStack {
+            CameraPreview(session: model.camera.session).ignoresSafeArea()
+            OverlayView(faces: model.overlayFaces, imageAspect: model.imageAspect).ignoresSafeArea()
+            VStack(spacing: 10) {
+                BLEStatusView(ble: model.ble)
+                Spacer()
+                if let warning = model.warning {
+                    Text(warning)
+                        .font(.callout)
+                        .foregroundStyle(.white)
+                        .padding(8)
+                        .background(Color.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
+                }
+                panel
+            }
+            .padding()
+        }
+        .onAppear { model.start() }
+    }
+
+    @ViewBuilder private var panel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if model.mode == .calibrating {
+                Text("Colour calibration").font(.headline)
+                Text("Hold the SOLVED cube and show each of its 6 faces to the camera, one at a time. Captured \(model.calibrationCount)/6.")
+                    .font(.callout)
+                Button("Skip (use default colours)") { model.useDefaultColors() }
+                    .buttonStyle(.bordered)
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    CubeNetView(state: model.cubeState).frame(width: 144, height: 108)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Moves: \(model.moveHistory.count)").font(.headline)
+                        Text(model.moveHistory.suffix(20).joined(separator: " "))
+                            .font(.system(.callout, design: .monospaced))
+                            .lineLimit(3)
+                        if model.branchCount > 1 {
+                            Text("\(model.branchCount) possibilities – keep going or show another side")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                }
+                HStack(spacing: 4) {
+                    ForEach(model.swatches.indices, id: \.self) { i in
+                        RoundedRectangle(cornerRadius: 3).fill(model.swatches[i]).frame(width: 16, height: 16)
+                    }
+                    Spacer()
+                    Button("Recalibrate") { model.recalibrate() }.buttonStyle(.bordered)
+                    Button("Reset (solved)") { model.resetToSolved() }.buttonStyle(.borderedProminent)
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct BLEStatusView: View {
+    @ObservedObject var ble: BLEManager
+
+    var body: some View {
+        HStack {
+            Circle().fill(ble.isConnected ? Color.green : Color.red).frame(width: 10, height: 10)
+            Text(ble.status).font(.caption).lineLimit(1)
+            Spacer()
+            Button(ble.isConnected ? "Disconnect" : "Connect ESP32") {
+                if ble.isConnected { ble.disconnect() } else { ble.connect() }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct CameraPreview: UIViewRepresentable {
+    let session: AVCaptureSession
+
+    final class PreviewView: UIView {
+        override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+        var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+    }
+
+    func makeUIView(context: Context) -> PreviewView {
+        let view = PreviewView()
+        view.previewLayer.session = session
+        view.previewLayer.videoGravity = .resizeAspectFill
+        return view
+    }
+
+    func updateUIView(_ uiView: PreviewView, context: Context) {}
+}
+
+/// Draws detected faces on top of the aspect-filled camera preview.
+struct OverlayView: View {
+    let faces: [OverlayFace]
+    let imageAspect: CGFloat   // width / height of the camera image
+
+    var body: some View {
+        Canvas { ctx, size in
+            let viewAspect = size.width / size.height
+            var iw = size.width, ih = size.height, ox: CGFloat = 0, oy: CGFloat = 0
+            if imageAspect > viewAspect { iw = ih * imageAspect; ox = (size.width - iw) / 2 }
+            else { ih = iw / imageAspect; oy = (size.height - ih) / 2 }
+            func map(_ p: CGPoint) -> CGPoint { CGPoint(x: ox + p.x * iw, y: oy + p.y * ih) }
+
+            for face in faces {
+                var outline = Path()
+                outline.addLines(face.corners.map(map))
+                outline.closeSubpath()
+                ctx.stroke(outline, with: .color(face.isPrimary ? .green : .white), lineWidth: face.isPrimary ? 3 : 1.5)
+                for cell in face.cells {
+                    let p = map(cell.point)
+                    let dot = Path(ellipseIn: CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14))
+                    ctx.fill(dot, with: .color(cell.color?.swiftUIColor ?? .white))
+                    ctx.stroke(dot, with: .color(.black), lineWidth: 1)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Flat net of the tracked cube: U on top, L F R B in the middle, D below.
+struct CubeNetView: View {
+    let state: CubeState
+    private static let offsets: [Face: (Int, Int)] = [.U: (3, 0), .L: (0, 3), .F: (3, 3), .R: (6, 3), .B: (9, 3), .D: (3, 6)]
+
+    var body: some View {
+        Canvas { ctx, size in
+            let s = min(size.width / 12, size.height / 9)
+            for face in Face.allCases {
+                let (ox, oy) = Self.offsets[face]!
+                for r in 0..<3 { for c in 0..<3 {
+                    let rect = CGRect(x: CGFloat(ox + c) * s, y: CGFloat(oy + r) * s, width: s, height: s).insetBy(dx: 0.5, dy: 0.5)
+                    ctx.fill(Path(rect), with: .color(state.color(face, r, c).swiftUIColor))
+                } }
+            }
+        }
+    }
+}

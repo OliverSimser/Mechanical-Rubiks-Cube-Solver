@@ -18,12 +18,47 @@ struct DetectedFace {
     var rowStep: Vec2
     var visibleCount: Int { cells.compactMap { $0 }.count }
     func point(row: Double, col: Double) -> Vec2 { origin + colStep * col + rowStep * row }
+
+    func contains(_ p: Vec2) -> Bool {
+        let cr = colStep.cross(rowStep)
+        guard abs(cr) > 1e-9 else { return false }
+        let d = p - origin
+        let u = d.cross(rowStep) / cr, v = colStep.cross(d) / cr
+        return u > -0.5 && u < 2.5 && v > -0.5 && v < 2.5
+    }
 }
 
 struct FrameDetection {
     var faces: [DetectedFace]   // most stickers first
+    var tileCenters: [Vec2]     // every square-shaped colour patch found (debug overlay)
     var width: Int              // size of the processed (downsampled) image
     var height: Int
+}
+
+/// A connected patch of similar colour.
+private struct Region {
+    var area = 0.0, sx = 0.0, sy = 0.0, sxx = 0.0, syy = 0.0, sxy = 0.0, sr = 0.0, sg = 0.0, sb = 0.0
+    var minX = Int.max, maxX = Int.min, minY = Int.max, maxY = Int.min
+
+    var center: Vec2 { Vec2(x: sx / area + 0.5, y: sy / area + 0.5) }
+    var lab: LabColor { LabColor(red: sr / area, green: sg / area, blue: sb / area) }
+
+    /// Normalised covariance if the region looks like a filled (perspective) parallelogram.
+    func parallelogramShape(w: Int, h: Int) -> (xx: Double, xy: Double, yy: Double)? {
+        guard minX > 0, minY > 0, maxX < w - 1, maxY < h - 1 else { return nil }
+        let mx = sx / area, my = sy / area
+        let cxx = sxx / area - mx * mx + 1.0 / 12, cyy = syy / area - my * my + 1.0 / 12, cxy = sxy / area - mx * my
+        let det = cxx * cyy - cxy * cxy
+        guard det > 0 else { return nil }
+        let sd = det.squareRoot()
+        let fill = area / (12 * sd)                     // ≈1 for any (perspective) parallelogram
+        guard fill > 0.72, fill < 1.2 else { return nil }
+        let tr = cxx + cyy, disc = ((cxx - cyy) * (cxx - cyy) / 4 + cxy * cxy).squareRoot()
+        let l1 = tr / 2 + disc, l2 = tr / 2 - disc
+        guard l2 > 0, l1 / l2 < 16 else { return nil }  // not too elongated
+        guard area / Double((maxX - minX + 1) * (maxY - minY + 1)) > 0.3 else { return nil }
+        return (cxx / sd, cxy / sd, cyy / sd)
+    }
 }
 
 private struct Blob {
@@ -45,14 +80,20 @@ private struct LatticeFit {
     var b: Vec2
 }
 
-/// Finds stickers (bright/saturated blobs separated by black plastic) and groups them into 3x3 faces.
+/// Finds the squares of a cube face and groups them into 3x3 faces.
+/// Works for cubes with black plastic between stickers and for stickerless cubes
+/// (squares are split along the slightly darker grooves, solved faces are found as one big square patch).
 final class StickerDetector {
-    var targetWidth = 240
+    var targetWidth = 320
     var minStickersPerFace = 5
+    var grooveDarkness: Int32 = 84   // a pixel darker than 84% of its neighbourhood is treated as a gap/groove
 
     private var rgb: [UInt8] = []
+    private var value: [Int32] = []
+    private var integral: [Int32] = []
     private var mask: [Bool] = []
-    private var visited: [Bool] = []
+    private var colourMask: [Bool] = []
+    private var labels: [Int32] = []
     private var stack: [Int] = []
 
     func detect(bgra base: UnsafePointer<UInt8>, width: Int, height: Int, bytesPerRow: Int) -> FrameDetection {
@@ -60,8 +101,10 @@ final class StickerDetector {
         let w = width / step, h = height / step, n = w * h
         if mask.count != n {
             rgb = [UInt8](repeating: 0, count: n * 3)
+            value = [Int32](repeating: 0, count: n)
             mask = [Bool](repeating: false, count: n)
-            visited = [Bool](repeating: false, count: n)
+            labels = [Int32](repeating: 0, count: n)
+            integral = [Int32](repeating: 0, count: (w + 1) * (h + 1))
         }
         let half = step / 2
         for y in 0..<h {
@@ -75,64 +118,194 @@ final class StickerDetector {
                 let i = y * w + x
                 rgb[3 * i] = UInt8(r); rgb[3 * i + 1] = UInt8(g); rgb[3 * i + 2] = UInt8(bl)
                 let mx = max(r, g, bl), mn = min(r, g, bl)
+                value[i] = Int32(mx)
                 let v = Double(mx) / 255
                 let s = mx > 0 ? Double(mx - mn) / Double(mx) : 0
-                mask[i] = (v > 0.22 && s > 0.40) || (v > 0.40 && s < 0.22)   // coloured or white sticker
+                mask[i] = (v > 0.22 && s > 0.40) || (v > 0.40 && s < 0.22)   // coloured or white
             }
         }
-        return FrameDetection(faces: fitFaces(findBlobs(w: w, h: h)), width: w, height: h)
+
+        // Remove pixels that are clearly darker than their surroundings (black gaps or stickerless grooves).
+        colourMask = mask
+        let w1 = w + 1
+        for y in 0..<h {
+            var rowSum: Int32 = 0
+            for x in 0..<w {
+                rowSum += value[y * w + x]
+                integral[(y + 1) * w1 + x + 1] = integral[y * w1 + x + 1] + rowSum
+            }
+        }
+        let rad = max(2, w / 90)
+        for y in 0..<h {
+            let y0 = max(0, y - rad), y1 = min(h, y + rad + 1)
+            for x in 0..<w where mask[y * w + x] {
+                let x0 = max(0, x - rad), x1 = min(w, x + rad + 1)
+                let sum = integral[y1 * w1 + x1] - integral[y0 * w1 + x1] - integral[y1 * w1 + x0] + integral[y0 * w1 + x0]
+                let count = Int32((y1 - y0) * (x1 - x0))
+                if value[y * w + x] * count * 100 < sum * grooveDarkness { mask[y * w + x] = false }
+            }
+        }
+
+        let regions = labelRegions(w: w, h: h)
+        let minTile = Double(max(20, n / 4000)), maxTile = Double(n / 12), minFace = Double(n / 150)
+        var tiles: [Blob] = []
+        var faceRegions: [Int] = []
+        for idx in 1..<regions.count {
+            let r = regions[idx]
+            guard r.area >= minTile, let shape = r.parallelogramShape(w: w, h: h) else { continue }
+            if r.area <= maxTile { tiles.append(Blob(center: r.center, area: r.area, shape: shape, lab: r.lab)) }
+            if r.area >= minFace { faceRegions.append(idx) }
+        }
+
+        var faces = fitFaces(tiles)
+        for fi in faces.indices { fillMissingCells(&faces[fi], regions: regions, w: w, h: h) }
+
+        // A solved face of a stickerless cube can be one big single-colour square patch.
+        for idx in faceRegions.sorted(by: { regions[$0].area > regions[$1].area }) where faces.count < 3 {
+            if faces.contains(where: { $0.contains(regions[idx].center) }) { continue }
+            if let face = uniformFace(label: Int32(idx), region: regions[idx], w: w) { faces.append(face) }
+        }
+        // If grooves only partly split a solved face, retry without groove removal.
+        if faces.isEmpty {
+            mask = colourMask
+            let whole = labelRegions(w: w, h: h)
+            for idx in 1..<whole.count where faces.count < 3 {
+                let r = whole[idx]
+                guard r.area >= minFace, r.parallelogramShape(w: w, h: h) != nil else { continue }
+                if let face = uniformFace(label: Int32(idx), region: r, w: w) { faces.append(face) }
+            }
+        }
+        faces.sort { $0.visibleCount > $1.visibleCount }
+        return FrameDetection(faces: faces, tileCenters: tiles.map(\.center), width: w, height: h)
     }
 
-    // MARK: blobs
+    // MARK: regions
 
-    private func findBlobs(w: Int, h: Int) -> [Blob] {
+    private func labelRegions(w: Int, h: Int) -> [Region] {
         let n = w * h
-        for i in 0..<n { visited[i] = false }
-        let minArea = Double(max(20, n / 4000)), maxArea = Double(n / 25)
-        var blobs: [Blob] = []
-        for start in 0..<n where mask[start] && !visited[start] {
-            visited[start] = true
+        for i in 0..<n { labels[i] = 0 }
+        var regions = [Region()]   // index 0 = background
+        for start in 0..<n where mask[start] && labels[start] == 0 {
+            let label = Int32(regions.count)
+            labels[start] = label
             stack.removeAll(keepingCapacity: true)
             stack.append(start)
-            var cnt = 0.0, sx = 0.0, sy = 0.0, sxx = 0.0, syy = 0.0, sxy = 0.0, sr = 0.0, sg = 0.0, sb = 0.0
-            var minX = w, maxX = 0, minY = h, maxY = 0
+            var r = Region()
             while let i = stack.popLast() {
                 let x = i % w, y = i / w, fx = Double(x), fy = Double(y)
-                cnt += 1; sx += fx; sy += fy; sxx += fx * fx; syy += fy * fy; sxy += fx * fy
-                sr += Double(rgb[3 * i]); sg += Double(rgb[3 * i + 1]); sb += Double(rgb[3 * i + 2])
-                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
-                if x > 0 { visit(i - 1, from: i) }
-                if x < w - 1 { visit(i + 1, from: i) }
-                if y > 0 { visit(i - w, from: i) }
-                if y < h - 1 { visit(i + w, from: i) }
+                r.area += 1; r.sx += fx; r.sy += fy; r.sxx += fx * fx; r.syy += fy * fy; r.sxy += fx * fy
+                r.sr += Double(rgb[3 * i]); r.sg += Double(rgb[3 * i + 1]); r.sb += Double(rgb[3 * i + 2])
+                r.minX = min(r.minX, x); r.maxX = max(r.maxX, x); r.minY = min(r.minY, y); r.maxY = max(r.maxY, y)
+                if x > 0 { visit(i - 1, from: i, label: label) }
+                if x < w - 1 { visit(i + 1, from: i, label: label) }
+                if y > 0 { visit(i - w, from: i, label: label) }
+                if y < h - 1 { visit(i + w, from: i, label: label) }
             }
-            guard cnt >= minArea, cnt <= maxArea,
-                  minX > 0, minY > 0, maxX < w - 1, maxY < h - 1 else { continue }
-            let mx = sx / cnt, my = sy / cnt
-            let cxx = sxx / cnt - mx * mx + 1.0 / 12, cyy = syy / cnt - my * my + 1.0 / 12, cxy = sxy / cnt - mx * my
-            let det = cxx * cyy - cxy * cxy
-            guard det > 0 else { continue }
-            let sd = det.squareRoot()
-            let fill = cnt / (12 * sd)                     // ≈1 for any (perspective) parallelogram
-            guard fill > 0.72, fill < 1.2 else { continue }
-            let tr = cxx + cyy, disc = ((cxx - cyy) * (cxx - cyy) / 4 + cxy * cxy).squareRoot()
-            let l1 = tr / 2 + disc, l2 = tr / 2 - disc
-            guard l2 > 0, l1 / l2 < 16 else { continue }   // not too elongated
-            guard cnt / Double((maxX - minX + 1) * (maxY - minY + 1)) > 0.3 else { continue }
-            blobs.append(Blob(center: Vec2(x: mx + 0.5, y: my + 0.5), area: cnt,
-                              shape: (cxx / sd, cxy / sd, cyy / sd),
-                              lab: LabColor(red: sr / cnt, green: sg / cnt, blue: sb / cnt)))
+            regions.append(r)
         }
-        return blobs
+        return regions
     }
 
-    private func visit(_ j: Int, from i: Int) {
-        guard mask[j], !visited[j] else { return }
+    private func visit(_ j: Int, from i: Int, label: Int32) {
+        guard mask[j], labels[j] == 0 else { return }
         let d = abs(Int(rgb[3 * i]) - Int(rgb[3 * j])) + abs(Int(rgb[3 * i + 1]) - Int(rgb[3 * j + 1]))
               + abs(Int(rgb[3 * i + 2]) - Int(rgb[3 * j + 2]))
-        guard d < 60 else { return }   // don't merge a sticker into a touching finger
-        visited[j] = true
+        guard d < 60 else { return }   // colour edge: different square, or a touching finger
+        labels[j] = label
         stack.append(j)
+    }
+
+    /// After the grid is known, read squares that weren't found on their own
+    /// (e.g. neighbouring squares of the same colour that merged into one patch).
+    private func fillMissingCells(_ face: inout DetectedFace, regions: [Region], w: Int, h: Int) {
+        let cr = abs(face.colStep.cross(face.rowStep))
+        let rad = 0.22 * min(face.colStep.length, face.rowStep.length)
+        guard cr > 0, rad >= 1 else { return }
+        let ri = Int(rad.rounded(.up))
+        for i in 0..<9 where face.cells[i] == nil {
+            let c = face.point(row: Double(i / 3), col: Double(i % 3))
+            let cx = Int(c.x), cy = Int(c.y)
+            guard cx >= 0, cy >= 0, cx < w, cy < h else { continue }
+            let label = labels[cy * w + cx]
+            // Must be a colour patch no bigger than a face (a hand is much bigger).
+            guard label > 0, regions[Int(label)].area < 10 * cr else { continue }
+            var total = 0, inside = 0
+            var sr = 0.0, sg = 0.0, sb = 0.0
+            for y in max(0, cy - ri)...min(h - 1, cy + ri) {
+                for x in max(0, cx - ri)...min(w - 1, cx + ri) {
+                    let dx = Double(x) + 0.5 - c.x, dy = Double(y) + 0.5 - c.y
+                    guard dx * dx + dy * dy <= rad * rad else { continue }
+                    total += 1
+                    let j = y * w + x
+                    guard labels[j] == label else { continue }
+                    inside += 1
+                    sr += Double(rgb[3 * j]); sg += Double(rgb[3 * j + 1]); sb += Double(rgb[3 * j + 2])
+                }
+            }
+            guard total > 0, Double(inside) >= 0.7 * Double(total) else { continue }
+            let k = Double(inside)
+            face.cells[i] = DetectedSticker(center: c, lab: LabColor(red: sr / k, green: sg / k, blue: sb / k))
+        }
+    }
+
+    /// Treats a large single-colour region shaped like a (perspective) square as a whole solved face.
+    private func uniformFace(label: Int32, region r: Region, w: Int) -> DetectedFace? {
+        var pts: [Vec2] = []
+        for y in r.minY...r.maxY {
+            var left = -1, right = -1
+            for x in r.minX...r.maxX where labels[y * w + x] == label {
+                if left < 0 { left = x }
+                right = x
+            }
+            if left >= 0 {
+                pts.append(Vec2(x: Double(left), y: Double(y) + 0.5))
+                pts.append(Vec2(x: Double(right + 1), y: Double(y) + 0.5))
+            }
+        }
+        var hull = convexHull(pts)
+        guard hull.count >= 4 else { return nil }
+        while hull.count > 4 {   // drop the corner whose removal loses the least area
+            var best = 0, bestArea = Double.infinity
+            for i in hull.indices {
+                let p = hull[(i + hull.count - 1) % hull.count], q = hull[i], s = hull[(i + 1) % hull.count]
+                let a = abs((q - p).cross(s - p))
+                if a < bestArea { bestArea = a; best = i }
+            }
+            hull.remove(at: best)
+        }
+        var q = hull
+        if (q[1] - q[0]).cross(q[3] - q[0]) < 0 { q = [q[0], q[3], q[2], q[1]] }
+        let quadArea = 0.5 * abs((q[2] - q[0]).cross(q[3] - q[1]))
+        guard quadArea > 0, r.area / quadArea > 0.85, r.area / quadArea < 1.15 else { return nil }
+        for i in 0..<4 {
+            let u = q[(i + 3) % 4] - q[i], v = q[(i + 1) % 4] - q[i]
+            if abs(u.cross(v)) / (u.length * v.length) < 0.45 { return nil }   // corner angle too sharp
+        }
+        func at(_ row: Int, _ col: Int) -> Vec2 {
+            let u = (Double(col) + 0.5) / 3, v = (Double(row) + 0.5) / 3
+            return q[0] * ((1 - u) * (1 - v)) + q[1] * (u * (1 - v)) + q[2] * (u * v) + q[3] * ((1 - u) * v)
+        }
+        let lab = r.lab
+        var cells: [DetectedSticker?] = []
+        for row in 0..<3 { for col in 0..<3 { cells.append(DetectedSticker(center: at(row, col), lab: lab)) } }
+        return DetectedFace(cells: cells, origin: at(0, 0),
+                            colStep: (at(0, 2) - at(0, 0)) * 0.5, rowStep: (at(2, 0) - at(0, 0)) * 0.5)
+    }
+
+    private func convexHull(_ points: [Vec2]) -> [Vec2] {
+        let s = points.sorted { $0.x < $1.x || ($0.x == $1.x && $0.y < $1.y) }
+        guard s.count >= 3 else { return s }
+        func half(_ pts: [Vec2]) -> [Vec2] {
+            var out: [Vec2] = []
+            for p in pts {
+                while out.count >= 2 && (out[out.count - 1] - out[out.count - 2]).cross(p - out[out.count - 2]) <= 0 {
+                    out.removeLast()
+                }
+                out.append(p)
+            }
+            return out
+        }
+        return Array(half(s).dropLast()) + Array(half(s.reversed()).dropLast())
     }
 
     // MARK: 3x3 lattice fitting

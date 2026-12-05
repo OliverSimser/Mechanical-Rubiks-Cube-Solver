@@ -94,26 +94,42 @@ extension ColorCalibration {
     }
 }
 
+/// What calibration is currently seeing, shown to the user.
+enum CalibrationStatus {
+    case noFace, mixedColours, holding(Double), alreadyCaptured, captured
+
+    var hint: String {
+        switch self {
+        case .noFace: return "Looking for a side… hold one side flat towards the camera, fully visible."
+        case .mixedColours: return "That side isn't all one colour – the cube must be solved."
+        case .holding(let p): return "Found a side – hold still… \(Int(p * 100))%"
+        case .alreadyCaptured: return "Already have this colour – turn the cube to a new side."
+        case .captured: return "Got it! Now show a new side."
+        }
+    }
+}
+
 /// Collects one colour per solved face the user shows.
 struct CalibrationCollector {
     private(set) var captured: [LabColor] = []
     private var candidate: LabColor?
     private var frames = 0
+    private let requiredFrames = 8
     var isComplete: Bool { captured.count >= 6 }
 
     mutating func reset() { captured = []; candidate = nil; frames = 0 }
 
-    mutating func push(_ face: DetectedFace?) -> Bool {
-        guard !isComplete, let face = face else { return false }
+    mutating func push(_ face: DetectedFace?) -> CalibrationStatus {
+        guard !isComplete, let face = face else { frames = 0; return .noFace }
         let labs = face.cells.compactMap { $0?.lab }
-        guard labs.count >= 8 else { frames = 0; return false }
+        guard labs.count >= 8 else { frames = 0; return .noFace }
         let mean = LabColor.mean(labs)
-        guard labs.allSatisfy({ $0.distance(to: mean) < 16 }) else { frames = 0; return false }
-        if let c = candidate, c.distance(to: mean) < 10 { frames += 1 } else { candidate = mean; frames = 1 }
-        guard frames >= 10, let c = candidate else { return false }
+        guard labs.allSatisfy({ $0.distance(to: mean) < 16 }) else { frames = 0; return .mixedColours }
+        guard captured.allSatisfy({ $0.distance(to: mean) > 14 }) else { frames = 0; return .alreadyCaptured }
+        if let c = candidate, c.distance(to: mean) < 12 { frames += 1 } else { candidate = mean; frames = 1 }
+        guard frames >= requiredFrames, let c = candidate else { return .holding(Double(frames) / Double(requiredFrames)) }
         frames = 0
-        guard captured.allSatisfy({ $0.distance(to: c) > 14 }) else { return false }
         captured.append(c)
-        return true
+        return .captured
     }
 }

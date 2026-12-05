@@ -51,6 +51,8 @@ final class CubeProcessor {
         var imageAspect: Double
         var mode: Mode
         var calibrationCount: Int
+        var calibrationHint: String
+        var tilePoints: [CGPoint]
         var prototypes: [LabColor]
         var commits: [(move: String, state: CubeState)]
         var branchCount: Int
@@ -93,9 +95,12 @@ final class CubeProcessor {
         CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly)
 
         var commits: [(move: String, state: CubeState)] = []
+        var calibrationHint = ""
         switch mode {
         case .calibrating:
-            if collector.push(detection.faces.first), collector.isComplete,
+            let status = collector.push(detection.faces.first)
+            calibrationHint = status.hint
+            if case .captured = status, collector.isComplete,
                let cal = ColorCalibration(capturedFaces: collector.captured) {
                 calibration = cal
                 beginTracking()
@@ -133,7 +138,8 @@ final class CubeProcessor {
         }
 
         onUpdate?(Update(overlayFaces: overlay, imageAspect: w / h, mode: mode,
-                         calibrationCount: collector.captured.count, prototypes: calibration.prototypes,
+                         calibrationCount: collector.captured.count, calibrationHint: calibrationHint,
+                         tilePoints: detection.tileCenters.map(norm), prototypes: calibration.prototypes,
                          commits: commits, branchCount: tracker.hypotheses.count,
                          unexplainedStreak: unexplainedStreak))
     }

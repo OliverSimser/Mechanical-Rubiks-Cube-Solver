@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Combine
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -7,6 +8,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var imageAspect: CGFloat = 9.0 / 16.0
     @Published private(set) var mode = CubeProcessor.Mode.calibrating
     @Published private(set) var calibrationCount = 0
+    @Published private(set) var calibrationHint = ""
+    @Published private(set) var tilePoints: [CGPoint] = []
     @Published private(set) var swatches: [Color] = []
     @Published private(set) var cubeState = CubeState.solved
     @Published private(set) var moveHistory: [String] = []
@@ -60,6 +63,8 @@ final class AppModel: ObservableObject {
         overlayFaces = u.overlayFaces
         imageAspect = CGFloat(u.imageAspect)
         calibrationCount = u.calibrationCount
+        calibrationHint = u.calibrationHint
+        tilePoints = u.tilePoints
         if u.mode != mode {
             mode = u.mode
             if mode == .tracking {

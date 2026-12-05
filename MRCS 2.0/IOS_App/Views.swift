@@ -25,7 +25,7 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             CameraPreview(session: model.camera.session).ignoresSafeArea()
-            OverlayView(faces: model.overlayFaces, imageAspect: model.imageAspect).ignoresSafeArea()
+            OverlayView(faces: model.overlayFaces, tilePoints: model.tilePoints, imageAspect: model.imageAspect).ignoresSafeArea()
             VStack(spacing: 10) {
                 BLEStatusView(ble: model.ble)
                 Spacer()
@@ -49,6 +49,9 @@ struct ContentView: View {
                 Text("Colour calibration").font(.headline)
                 Text("Hold the SOLVED cube and show each of its 6 faces to the camera, one at a time. Captured \(model.calibrationCount)/6.")
                     .font(.callout)
+                Text(model.calibrationHint)
+                    .font(.caption)
+                    .foregroundStyle(.yellow)
                 Button("Skip (use default colours)") { model.useDefaultColors() }
                     .buttonStyle(.bordered)
             } else {
@@ -121,6 +124,7 @@ struct CameraPreview: UIViewRepresentable {
 /// Draws detected faces on top of the aspect-filled camera preview.
 struct OverlayView: View {
     let faces: [OverlayFace]
+    let tilePoints: [CGPoint]  // every square-shaped colour patch found (helps tuning)
     let imageAspect: CGFloat   // width / height of the camera image
 
     var body: some View {
@@ -130,6 +134,11 @@ struct OverlayView: View {
             if imageAspect > viewAspect { iw = ih * imageAspect; ox = (size.width - iw) / 2 }
             else { ih = iw / imageAspect; oy = (size.height - ih) / 2 }
             func map(_ p: CGPoint) -> CGPoint { CGPoint(x: ox + p.x * iw, y: oy + p.y * ih) }
+
+            for t in tilePoints {
+                let p = map(t)
+                ctx.fill(Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)), with: .color(.cyan))
+            }
 
             for face in faces {
                 var outline = Path()

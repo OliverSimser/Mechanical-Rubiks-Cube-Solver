@@ -214,8 +214,9 @@ final class MoveTracker {
     var maxDepth = 2          // 2 = also explain one hidden/missed turn
     var recoveryDepth = 3     // deeper search when few possibilities are left
     var maxHypotheses = 48
-    var movePenalty = 1.0     // each extra move costs as much as one misread sticker…
-    var keepMargin = 0.9      // …and a possibility is dropped once it's a full sticker worse than the best
+    var maxPending = 4        // never carry more than this many unconfirmed moves
+    var movePenalty = 1.5     // a move must explain at least 2 differing stickers to beat "a misread"…
+    var keepMargin = 0.9      // …and a possibility is dropped once it's clearly worse than the best
 
     private(set) var committedState = CubeState.solved
     private(set) var hypotheses = [Hypothesis(state: .solved, pending: [], score: 0)]
@@ -239,7 +240,7 @@ final class MoveTracker {
 
     func process(_ obs: Observation) -> Outcome {
         lastFit = nil
-        var candidates: [CubeState: (pending: [Move], total: Double, fit: Observation.Fit)] = [:]
+        var candidates: [CubeState: (pending: [Move], total: Double, fit: Observation.Fit, added: Int)] = [:]
         var bestTotal = Double.infinity
         let depthLimit = hypotheses.count <= 4 ? max(maxDepth, recoveryDepth) : maxDepth
         for depth in 0...depthLimit {
@@ -252,20 +253,23 @@ final class MoveTracker {
                     let moveCost: Double = Double(depth) * movePenalty
                     let total: Double = h.score + fit.cost + moveCost
                     if let existing = candidates[state], existing.total <= total { return }
-                    candidates[state] = (pending: moves, total: total, fit: fit)
+                    candidates[state] = (pending: moves, total: total, fit: fit, added: depth)
                     if total < bestTotal { bestTotal = total }
                 }
             }
         }
         guard let best = candidates.values.min(by: { $0.total < $1.total }), best.fit.cost.isFinite else { return .unexplained }
-        // Too many wrong stickers even for the best explanation: probably a bad reading, so ignore it.
-        guard best.fit.mismatches <= max(2, best.fit.cells / 5) else { return .unexplained }
+        // Be strict: a bad reading must never be "explained" by inventing moves.
+        // At most one wrong sticker per visible face, and none at all if it takes 2+ moves to explain the view.
+        guard best.fit.mismatches <= max(1, best.fit.cells / 9) else { return .unexplained }
+        guard best.added < 2 || best.fit.mismatches == 0 else { return .unexplained }
         lastFit = best.fit
 
         var survivors: [Hypothesis] = []
-        for (state, c) in candidates where c.total <= bestTotal + keepMargin {
+        for (state, c) in candidates where c.total <= bestTotal + keepMargin && c.pending.count <= maxPending {
             survivors.append(Hypothesis(state: state, pending: c.pending, score: c.total - bestTotal))
         }
+        guard !survivors.isEmpty else { return .unexplained }
         survivors.sort { (a: Hypothesis, b: Hypothesis) -> Bool in
             if a.score != b.score { return a.score < b.score }
             return a.pending.count < b.pending.count

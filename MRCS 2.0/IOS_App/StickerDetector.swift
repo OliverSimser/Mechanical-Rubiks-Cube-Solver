@@ -522,11 +522,11 @@ final class StickerDetector {
             if !faces.isEmpty { corners.append(Interpretation(kind: p == 0 ? .cornerA : .cornerB, faces: faces)) }
         }
         // Guess which one to show first: a clear corner split, otherwise one face seen head-on.
-        let best = options[0].score >= options[1].score ? 0 : 1
-        let chosen = options[best], other = options[1 - best]
+        let bestOption = options[0].score >= options[1].score ? 0 : 1
+        let chosen = options[bestOption], other = options[1 - bestOption]
         let dominant = (chosen.faces.map(polygonArea).max() ?? 0) / hullArea
         let cornerFirst = chosen.consistency < 0.1 && chosen.score >= 80 && chosen.score >= 1.5 * other.score && dominant >= 0.55
-        let preferredCorner: Interpretation.Kind = best == 0 ? .cornerA : .cornerB
+        let preferredCorner: Interpretation.Kind = bestOption == 0 ? .cornerA : .cornerB
         corners.sort { ($0.kind == preferredCorner ? 0 : 1) < ($1.kind == preferredCorner ? 0 : 1) }
         return cornerFirst ? corners + single : single + corners
     }

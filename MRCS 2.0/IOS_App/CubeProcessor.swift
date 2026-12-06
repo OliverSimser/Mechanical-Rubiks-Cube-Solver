@@ -74,6 +74,7 @@ final class CubeProcessor {
         var imageAspect: Double
         var mode: Mode
         var calibrationCount: Int
+        var capturedFlags: [Bool]            // which of the 6 colours have been captured (by CubeColor.rawValue)
         var calibrationHint: String
         var tilePoints: [CGPoint]
         var guideRect: CGRect?
@@ -150,11 +151,11 @@ final class CubeProcessor {
                 heldHint = (status.hint, now + 2)
             } else {
                 status = collector.push(detection.faces.first)
-                if case .captured = status { heldHint = (status.hint, now + 1) }
+                if case .captured(_, _) = status { heldHint = (status.hint, now + 1.5) }
             }
             if let held = heldHint, now < held.until { calibrationHint = held.text } else { calibrationHint = status.hint }
-            if collector.isComplete, let cal = ColorCalibration(capturedFaces: collector.captured) {
-                calibration = cal
+            if collector.isComplete {
+                calibration = ColorCalibration(captured: collector.captured)
                 beginTracking()
             }
         case .tracking:
@@ -187,7 +188,6 @@ final class CubeProcessor {
                 if fit != nil { preferredKind = (view.kind, now + 1.5) }
                 let misread = fit.map { $0.mismatches > 0 ? " (\($0.mismatches) misread)" : "" } ?? ""
                 event = view.faces.map(\.text).joined(separator: " | ") + misread + " → " + trackerStatus
-                if tracker.hypotheses.count == 1 { learnColors(from: stable, state: tracker.hypotheses[0].state) }
             }
         }
 
@@ -212,11 +212,14 @@ final class CubeProcessor {
             ? CGRect(x: (1 - Self.guideFraction) / 2, y: (1 - guideHeight) / 2, width: Self.guideFraction, height: guideHeight)
             : nil
 
+        let shownPrototypes = mode == .calibrating ? ColorCalibration(captured: collector.captured).prototypes : calibration.prototypes
+        let capturedFlags = CubeColor.allCases.map { mode == .tracking || collector.captured[$0] != nil }
+
         onUpdate?(Update(overlayFaces: overlay, imageAspect: w / h, mode: mode,
-                         calibrationCount: collector.captured.count, calibrationHint: calibrationHint,
+                         calibrationCount: collector.captured.count, capturedFlags: capturedFlags, calibrationHint: calibrationHint,
                          tilePoints: detection.tileCenters.map(norm), guideRect: guideRect,
                          seenCells: seenCells, seenReferences: seenReferences,
-                         trackerStatus: trackerStatus, event: event, prototypes: calibration.prototypes,
+                         trackerStatus: trackerStatus, event: event, prototypes: shownPrototypes,
                          commits: commits, branchCount: tracker.hypotheses.count,
                          unexplainedStreak: unexplainedStreak,
                          provisional: mode == .tracking && !tracker.pendingOptions.isEmpty ? tracker.hypotheses.first?.state : nil))
@@ -233,16 +236,6 @@ final class CubeProcessor {
             return "Move registered: \(moves.map(\.description).joined(separator: " "))." + undecided
         case .unexplained:
             return "Can't explain this view (misread?) – hold steadier or show the side you turned."
-        }
-    }
-
-    /// Slowly adapts the colour calibration using stickers whose colour is now known for certain.
-    private func learnColors(from obs: Observation, state: CubeState) {
-        let fit = obs.fit(state)
-        guard fit.cost.isFinite, fit.mismatches <= 1 else { return }
-        for cell in obs.interpretations[fit.interpretation].orientations[fit.orientation].cells {
-            let expected = state.facelets[cell.index]
-            if let lab = cell.lab, cell.mask & expected.bit != 0 { calibration.adapt(expected, toward: lab) }
         }
     }
 }

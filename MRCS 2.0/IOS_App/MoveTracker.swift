@@ -68,8 +68,10 @@ struct FaceObservation {
 
 struct Observation {
     var faces: [FaceObservation]   // most visible first
-    func matches(_ state: CubeState) -> Bool { faces.allSatisfy { $0.matchesAny(state) } }
-    var signature: String { faces.map(\.signature).sorted().joined(separator: "#") }
+    /// Only the most visible face is compared (with the neighbour centres seen next to it as reference),
+    /// so a misread side face can't block or fake a move.
+    func matches(_ state: CubeState) -> Bool { faces.first?.matchesAny(state) ?? false }
+    var signature: String { faces.first?.signature ?? "" }
 }
 
 /// Emits an observation only after it has been identical for a short time (ignores mid-turn frames).
@@ -101,6 +103,7 @@ final class MoveTracker {
     enum Outcome { case unchanged, pending(branches: Int), committed([Move]), unexplained }
 
     var maxDepth = 2          // 2 = also explain one hidden/missed turn
+    var recoveryDepth = 3     // deeper search, only when nothing shallower fits and few branches exist
     var maxHypotheses = 64
     private(set) var committedState = CubeState.solved
     private(set) var hypotheses = [Hypothesis(state: .solved, pending: [])]
@@ -110,10 +113,21 @@ final class MoveTracker {
         hypotheses = [Hypothesis(state: state, pending: [])]
     }
 
+    /// The still-undecided move sequences, e.g. ["R", "L'"].
+    var pendingOptions: [String] {
+        var seen = Set<String>(), out: [String] = []
+        for h in hypotheses {
+            let s = h.pending.map(\.description).joined(separator: " ")
+            if !s.isEmpty, seen.insert(s).inserted { out.append(s) }
+        }
+        return out
+    }
+
     func process(_ obs: Observation) -> Outcome {
         var survivors: [Hypothesis] = []
-        // Fewest extra moves wins: no change, then 1 move, then 2.
-        for depth in 0...maxDepth where survivors.isEmpty {
+        // Fewest extra moves wins: no change, then 1 move, then 2 (then 3 to recover from missed turns).
+        let depthLimit = hypotheses.count <= 4 ? max(maxDepth, recoveryDepth) : maxDepth
+        for depth in 0...depthLimit where survivors.isEmpty {
             var seen = Set<CubeState>()
             for h in hypotheses {
                 search(from: h.state, moves: h.pending, depth: depth, lastFace: nil, obs: obs) { state, moves in

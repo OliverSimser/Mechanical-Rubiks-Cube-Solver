@@ -96,15 +96,16 @@ extension ColorCalibration {
 
 /// What calibration is currently seeing, shown to the user.
 enum CalibrationStatus {
-    case noFace, mixedColours, holding(Double), alreadyCaptured, captured
+    case noFace, mixedColours, holding(Double), alreadyCaptured, captured, manualMixed
 
     var hint: String {
         switch self {
-        case .noFace: return "Looking for a side… hold one side flat towards the camera, fully visible."
+        case .noFace: return "Looking for a side… hold one side flat towards the camera, or fit it in the dashed square and tap Capture side."
         case .mixedColours: return "That side isn't all one colour – the cube must be solved."
         case .holding(let p): return "Found a side – hold still… \(Int(p * 100))%"
         case .alreadyCaptured: return "Already have this colour – turn the cube to a new side."
         case .captured: return "Got it! Now show a new side."
+        case .manualMixed: return "Couldn't read one colour – fill the dashed square with the side and try again."
         }
     }
 }
@@ -130,6 +131,20 @@ struct CalibrationCollector {
         guard frames >= requiredFrames, let c = candidate else { return .holding(Double(frames) / Double(requiredFrames)) }
         frames = 0
         captured.append(c)
+        return .captured
+    }
+
+    /// Manual capture from the 9 cells of the on-screen guide square.
+    mutating func addManual(_ labs: [LabColor]) -> CalibrationStatus {
+        guard !isComplete, labs.count == 9 else { return .manualMixed }
+        let mean = LabColor.mean(labs)
+        let good = labs.filter { $0.distance(to: mean) < 22 }
+        guard good.count >= 7 else { return .manualMixed }
+        let m = LabColor.mean(good)
+        guard captured.allSatisfy({ $0.distance(to: m) > 14 }) else { return .alreadyCaptured }
+        captured.append(m)
+        candidate = nil
+        frames = 0
         return .captured
     }
 }

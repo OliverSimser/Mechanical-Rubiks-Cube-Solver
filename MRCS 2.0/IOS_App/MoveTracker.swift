@@ -21,8 +21,14 @@ struct FaceObservation {
 
     /// e.g. "RRR GGG ?GG"
     var text: String {
-        let letters = masks.map { m in CubeColor.allCases.first { $0.bit == m }.map { String($0.letter) } ?? "?" }
-        return [0, 3, 6].map { letters[$0..<$0 + 3].joined() }.joined(separator: " ")
+        var s = ""
+        for i in 0..<9 {
+            if i > 0 && i % 3 == 0 { s += " " }
+            var letter = "?"
+            for c in CubeColor.allCases where c.bit == masks[i] { letter = String(c.letter) }
+            s += letter
+        }
+        return s
     }
 }
 
@@ -58,12 +64,15 @@ struct ViewInterpretation {
                 var cells: [PlacedCell] = []
                 for (i, a) in assignment {
                     let face = faces[i]
-                    if face.masks[4] != ColorMask.all && face.masks[4] & a.face.homeColor.bit == 0 { centreMismatches += 1 }
+                    let centreMask: UInt8 = face.masks[4]
+                    let homeBit: UInt8 = a.face.homeColor.bit
+                    if centreMask != ColorMask.all && (centreMask & homeBit) == 0 { centreMismatches += 1 }
                     for r in 0..<3 { for c in 0..<3 {
                         let m = face.masks[r * 3 + c]
                         guard m != ColorMask.all else { continue }
                         let (cr, cc) = FaceObservation.canonicalCell(row: r, col: c, rotation: a.rotation)
-                        cells.append(PlacedCell(index: a.face.rawValue * 9 + cr * 3 + cc, mask: m, lab: face.labs[r * 3 + c]))
+                        let index: Int = a.face.rawValue * 9 + cr * 3 + cc
+                        cells.append(PlacedCell(index: index, mask: m, lab: face.labs[r * 3 + c]))
                     } }
                 }
                 guard centreMismatches <= maxCentreMismatches else { continue }
@@ -84,9 +93,10 @@ struct ViewInterpretation {
                 let eP = l.a == p ? l.edgeA : l.edgeB
                 let eQ = l.a == p ? l.edgeB : l.edgeA
                 // Image edge e of a face rotated k shows the face's own edge (e - k).
-                let fq = CubeGeometry.neighbor(of: fp, edge: ((eP - kp) % 4 + 4) % 4)
+                let edgeOnP: Int = ((eP - kp) % 4 + 4) % 4
+                let fq = CubeGeometry.neighbor(of: fp, edge: edgeOnP)
                 guard let cq = CubeGeometry.neighbors[fq.rawValue].firstIndex(of: fp) else { return nil }
-                let kq = ((eQ - cq) % 4 + 4) % 4
+                let kq: Int = ((eQ - cq) % 4 + 4) % 4
                 if let existing = assignment[q] {
                     if existing.face != fq || existing.rotation != kq { return nil }
                 } else {
@@ -114,10 +124,19 @@ struct Observation {
 
     init(interpretations: [ViewInterpretation]) {
         self.interpretations = interpretations
-        let all = interpretations.flatMap { $0.orientations }
-        let mostCells = all.map(\.cells.count).max() ?? 0
+        var mostCells = 0
+        for view in interpretations {
+            for o in view.orientations { mostCells = max(mostCells, o.cells.count) }
+        }
+        var lowest = Double.infinity
+        for view in interpretations {
+            for o in view.orientations {
+                let unseen = Double(mostCells - o.cells.count)
+                lowest = min(lowest, o.extraCost + Self.unseenWeight * unseen)
+            }
+        }
         maxCells = mostCells
-        floorCost = all.map { $0.extraCost + Self.unseenWeight * Double(mostCells - $0.cells.count) }.min() ?? 0
+        floorCost = lowest.isFinite ? lowest : 0
     }
 
     /// How well a cube state explains this view: number of stickers that don't match, for the best
@@ -128,8 +147,11 @@ struct Observation {
             for (o, orientation) in view.orientations.enumerated() {
                 var m = 0
                 for c in orientation.cells where c.mask & state.facelets[c.index].bit == 0 { m += 1 }
-                let cost = Double(m) + orientation.extraCost + Self.unseenWeight * Double(maxCells - orientation.cells.count)
-                if cost < best.cost { best = Fit(cost: cost, mismatches: m, cells: orientation.cells.count, interpretation: i, orientation: o) }
+                let unseen = Double(maxCells - orientation.cells.count)
+                let cost: Double = Double(m) + orientation.extraCost + Self.unseenWeight * unseen
+                if cost < best.cost {
+                    best = Fit(cost: cost, mismatches: m, cells: orientation.cells.count, interpretation: i, orientation: o)
+                }
             }
         }
         return best
@@ -160,8 +182,13 @@ struct ObservationStabilizer {
 
     /// Cells that differ; a split that only exists in one of the two frames is ignored.
     private static func difference(_ a: [UInt8], _ b: [UInt8]) -> Int {
+        let absent: UInt8 = 0xFE
         var d = 0
-        for i in a.indices where a[i] != 0xFE && b[i] != 0xFE && a[i] != b[i] { d += 1 }
+        for i in a.indices {
+            let x = a[i], y = b[i]
+            if x == absent || y == absent { continue }
+            if x != y { d += 1 }
+        }
         return d
     }
 
@@ -217,11 +244,13 @@ final class MoveTracker {
         let depthLimit = hypotheses.count <= 4 ? max(maxDepth, recoveryDepth) : maxDepth
         for depth in 0...depthLimit {
             // Deeper searches can only help if a perfect match there could still beat the best so far.
-            if obs.floorCost + Double(depth) * movePenalty > bestTotal + keepMargin { break }
+            let bestPossible: Double = obs.floorCost + Double(depth) * movePenalty
+            if bestPossible > bestTotal + keepMargin { break }
             for h in hypotheses {
                 search(from: h.state, moves: h.pending, depth: depth, lastFace: nil) { state, moves in
                     let fit = obs.fit(state)
-                    let total = h.score + fit.cost + Double(depth) * movePenalty
+                    let moveCost: Double = Double(depth) * movePenalty
+                    let total: Double = h.score + fit.cost + moveCost
                     if let existing = candidates[state], existing.total <= total { return }
                     candidates[state] = (pending: moves, total: total, fit: fit)
                     if total < bestTotal { bestTotal = total }
@@ -233,10 +262,14 @@ final class MoveTracker {
         guard best.fit.mismatches <= max(2, best.fit.cells / 5) else { return .unexplained }
         lastFit = best.fit
 
-        let survivors = candidates
-            .filter { $0.value.total <= bestTotal + keepMargin }
-            .map { Hypothesis(state: $0.key, pending: $0.value.pending, score: $0.value.total - bestTotal) }
-            .sorted { $0.score < $1.score || ($0.score == $1.score && $0.pending.count < $1.pending.count) }
+        var survivors: [Hypothesis] = []
+        for (state, c) in candidates where c.total <= bestTotal + keepMargin {
+            survivors.append(Hypothesis(state: state, pending: c.pending, score: c.total - bestTotal))
+        }
+        survivors.sort { (a: Hypothesis, b: Hypothesis) -> Bool in
+            if a.score != b.score { return a.score < b.score }
+            return a.pending.count < b.pending.count
+        }
         hypotheses = Array(survivors.prefix(maxHypotheses))
 
         var common = hypotheses[0].pending
@@ -256,7 +289,11 @@ final class MoveTracker {
                         found: (CubeState, [Move]) -> Void) {
         if depth == 0 { found(state, moves); return }
         for move in Move.all {
-            if let last = lastFace, move.face == last || (move.face == last.opposite && move.face.rawValue < last.rawValue) { continue }
+            if let last = lastFace {
+                if move.face == last { continue }
+                // Opposite faces commute: only try them in one order.
+                if move.face == last.opposite && move.face.rawValue < last.rawValue { continue }
+            }
             search(from: state.applying(move), moves: moves + [move], depth: depth - 1, lastFace: move.face, found: found)
         }
     }

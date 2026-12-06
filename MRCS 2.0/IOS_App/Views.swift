@@ -48,11 +48,12 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.mode == .calibrating {
                 Text("Colour calibration").font(.headline)
-                Text("Hold the SOLVED cube and show each of its 6 faces to the camera, one at a time. Captured \(model.calibrationCount)/6.")
+                Text("Hold the SOLVED cube. The app asks for each side by name. Captured \(model.calibrationCount)/6.")
                     .font(.callout)
                 Text(model.calibrationHint)
                     .font(.caption)
                     .foregroundStyle(.yellow)
+                SwatchRow(swatches: model.swatches, captured: model.capturedFlags)
                 HStack {
                     Button("Capture side") { model.captureSide() }
                         .buttonStyle(.borderedProminent)
@@ -98,9 +99,7 @@ struct ContentView: View {
                     }
                 }
                 HStack(spacing: 4) {
-                    ForEach(model.swatches.indices, id: \.self) { i in
-                        RoundedRectangle(cornerRadius: 3).fill(model.swatches[i]).frame(width: 16, height: 16)
-                    }
+                    SwatchRow(swatches: model.swatches, captured: model.capturedFlags)
                     Spacer()
                     Button("Recalibrate") { model.recalibrate() }.buttonStyle(.bordered)
                     Button("Reset (solved)") { model.resetToSolved() }.buttonStyle(.borderedProminent)
@@ -190,6 +189,27 @@ struct OverlayView: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// The measured colour of each side (W R B O G Y). If a swatch doesn't look like its letter, recalibrate.
+struct SwatchRow: View {
+    let swatches: [Color]
+    let captured: [Bool]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<min(swatches.count, 6), id: \.self) { i in
+                let done = i < captured.count && captured[i]
+                VStack(spacing: 1) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(done ? swatches[i] : Color.clear)
+                        .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.gray, lineWidth: done ? 0 : 1))
+                        .frame(width: 18, height: 18)
+                    Text(String(CubeColor(rawValue: i)!.letter)).font(.system(size: 9, weight: .bold))
+                }
+            }
+        }
     }
 }
 

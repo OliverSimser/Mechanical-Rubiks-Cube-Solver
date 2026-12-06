@@ -17,6 +17,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var eventLog: [String] = []
     @Published private(set) var provisionalState: CubeState?
     @Published private(set) var swatches: [Color] = []
+    @Published private(set) var capturedFlags: [Bool] = []
     @Published private(set) var cubeState = CubeState.solved
     @Published private(set) var moveHistory: [String] = []
     @Published private(set) var branchCount = 1
@@ -73,6 +74,13 @@ final class AppModel: ObservableObject {
         imageAspect = CGFloat(u.imageAspect)
         calibrationCount = u.calibrationCount
         calibrationHint = u.calibrationHint
+        if u.capturedFlags != capturedFlags || u.mode != mode {
+            capturedFlags = u.capturedFlags
+            swatches = u.prototypes.map { lab -> Color in
+                let c = lab.rgb
+                return Color(red: c.r, green: c.g, blue: c.b)
+            }
+        }
         tilePoints = u.tilePoints
         guideRect = u.guideRect
         seenCells = u.seenCells
@@ -85,7 +93,6 @@ final class AppModel: ObservableObject {
         if u.mode != mode {
             mode = u.mode
             if mode == .tracking {
-                swatches = u.prototypes.map { let c = $0.rgb; return Color(red: c.r, green: c.g, blue: c.b) }
                 startFresh()
             }
         }

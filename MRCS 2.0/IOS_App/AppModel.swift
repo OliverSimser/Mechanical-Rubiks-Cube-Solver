@@ -15,6 +15,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var seenReferences = ""
     @Published private(set) var trackerStatus = ""
     @Published private(set) var eventLog: [String] = []
+    @Published private(set) var provisionalState: CubeState?
     @Published private(set) var swatches: [Color] = []
     @Published private(set) var cubeState = CubeState.solved
     @Published private(set) var moveHistory: [String] = []
@@ -94,6 +95,7 @@ final class AppModel: ObservableObject {
             send(c.move, c.state)
         }
         branchCount = u.branchCount
+        provisionalState = u.provisional
         warning = u.unexplainedStreak >= 3
             ? "Can't explain what the camera sees. Show the side you last turned, or tap Reset if the cube is solved."
             : nil

@@ -16,7 +16,9 @@ struct DetectedFace {
     var origin: Vec2                // centre of cell (0,0)
     var colStep: Vec2
     var rowStep: Vec2
+    var quad: [Vec2]? = nil         // exact outline when found from the cube outline
     var visibleCount: Int { cells.compactMap { $0 }.count }
+    var area: Double { abs(colStep.cross(rowStep)) * 9 }
     func point(row: Double, col: Double) -> Vec2 { origin + colStep * col + rowStep * row }
 
     func contains(_ p: Vec2) -> Bool {
@@ -100,6 +102,10 @@ final class StickerDetector {
     private var sat: [UInt8] = []    // 0..100
     private var cls: [UInt8] = []    // 0 = background, 1 = coloured, 2 = white
     private var stack: [Int] = []
+    private var cubeMask: [Bool] = []
+    private var closedMask: [Bool] = []
+    private var compLabels: [Int32] = []
+    private var outlineDebugPoints: [Vec2] = []
     private var lastW = 0, lastH = 0
 
     private static let cosTable = (0..<360).map { cos(Double($0) * .pi / 180) }
@@ -148,6 +154,14 @@ final class StickerDetector {
             }
         }
 
+        // Main method: find the whole cube outline and split it into its visible faces.
+        let outlineFaces = silhouetteFaces(w: w, h: h)
+        if !outlineFaces.isEmpty {
+            let sorted = outlineFaces.sorted { Double($0.visibleCount) * $0.area > Double($1.visibleCount) * $1.area }
+            return FrameDetection(faces: sorted, tileCenters: outlineDebugPoints, width: w, height: h)
+        }
+
+        // Fallback: find individual pieces and fit a grid to them.
         // Remove pixels that are clearly darker than their surroundings (black gaps or stickerless grooves).
         colourMask = mask
         let w1 = w + 1
@@ -377,6 +391,227 @@ final class StickerDetector {
         for row in 0..<3 { for col in 0..<3 { cells.append(DetectedSticker(center: at(row, col), lab: lab)) } }
         return DetectedFace(cells: cells, origin: at(0, 0),
                             colStep: (at(0, 2) - at(0, 0)) * 0.5, rowStep: (at(2, 0) - at(0, 0)) * 0.5)
+    }
+
+    // MARK: whole-cube outline
+
+    /// Finds the cube's outline (all colour/white pixels, with grooves closed up), then splits it into
+    /// the 1–3 visible faces and reads each face as a 3x3 grid. Doesn't depend on pieces being separated,
+    /// so same-coloured neighbouring pieces on a stickerless cube are still read correctly.
+    private func silhouetteFaces(w: Int, h: Int) -> [DetectedFace] {
+        let n = w * h
+        outlineDebugPoints = []
+        if cubeMask.count != n {
+            cubeMask = [Bool](repeating: false, count: n)
+            closedMask = cubeMask
+            compLabels = [Int32](repeating: 0, count: n)
+        }
+        // Cube pixels: bright whites (the grey background isn't), and strongly saturated colours.
+        // Red/orange/yellow need extra saturation (or brightness) so skin – even shaded skin – is left out.
+        for i in 0..<n {
+            switch cls[i] {
+            case 2: cubeMask[i] = value[i] >= 150
+            case 1:
+                let hv = hue[i], s = sat[i]
+                let warm = hv <= 40 || hv >= 340
+                cubeMask[i] = warm ? (s >= 75 && (s >= 90 || value[i] >= 160)) : s >= 50
+            default: cubeMask[i] = false
+            }
+        }
+
+        // Morphological closing (dilate then erode) fills grooves, pits and small glare holes.
+        let r = max(2, w / 60)
+        boxSums(cubeMask, w: w, h: h)
+        for y in 0..<h { for x in 0..<w { closedMask[y * w + x] = boxSum(x, y, r, w, h).sum > 0 } }
+        boxSums(closedMask, w: w, h: h)
+        for y in 0..<h { for x in 0..<w {
+            let b = boxSum(x, y, r, w, h)
+            closedMask[y * w + x] = b.sum == b.count
+        } }
+
+        // Largest blob that doesn't touch the image border (the laptop/table edges usually do).
+        for i in 0..<n { compLabels[i] = 0 }
+        var label: Int32 = 0
+        var best: (label: Int32, area: Int, minX: Int, maxX: Int, minY: Int, maxY: Int)?
+        for start in 0..<n where closedMask[start] && compLabels[start] == 0 {
+            label += 1
+            compLabels[start] = label
+            stack.removeAll(keepingCapacity: true)
+            stack.append(start)
+            var area = 0, minX = w, maxX = 0, minY = h, maxY = 0
+            func push(_ j: Int) {
+                if closedMask[j] && compLabels[j] == 0 { compLabels[j] = label; stack.append(j) }
+            }
+            while let i = stack.popLast() {
+                let x = i % w, y = i / w
+                area += 1
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+                if x > 0 { push(i - 1) }
+                if x < w - 1 { push(i + 1) }
+                if y > 0 { push(i - w) }
+                if y < h - 1 { push(i + w) }
+            }
+            guard minX > 0, minY > 0, maxX < w - 1, maxY < h - 1, area >= n / 60 else { continue }
+            if best == nil || area > best!.area { best = (label, area, minX, maxX, minY, maxY) }
+        }
+        guard let blob = best else { return [] }
+
+        // Ignore thin bits sticking out (fingertips, a strip of table): rows/columns of the blob much
+        // narrower than the cube itself don't contribute to the outline.
+        var rowWidth = [Int](repeating: 0, count: h), colHeight = [Int](repeating: 0, count: w)
+        for y in blob.minY...blob.maxY {
+            for x in blob.minX...blob.maxX where compLabels[y * w + x] == blob.label { rowWidth[y] += 1; colHeight[x] += 1 }
+        }
+        let maxRow = rowWidth.max() ?? 0, maxCol = colHeight.max() ?? 0
+        var pts: [Vec2] = []
+        for y in blob.minY...blob.maxY where Double(rowWidth[y]) >= 0.3 * Double(maxRow) {
+            var left = -1, right = -1
+            for x in blob.minX...blob.maxX
+            where compLabels[y * w + x] == blob.label && Double(colHeight[x]) >= 0.3 * Double(maxCol) {
+                if left < 0 { left = x }
+                right = x
+            }
+            if left >= 0 {
+                pts.append(Vec2(x: Double(left), y: Double(y) + 0.5))
+                pts.append(Vec2(x: Double(right + 1), y: Double(y) + 0.5))
+            }
+        }
+        let hull = convexHull(pts)
+        guard hull.count >= 4 else { return [] }
+        let hullArea = polygonArea(hull)
+        // A hand merged into the blob makes it very non-convex.
+        guard hullArea > 0, Double(blob.area) / hullArea > 0.8 else { return [] }
+
+        let quad = reducePolygon(hull, to: 4)
+        outlineDebugPoints = reducePolygon(hull, to: 6)
+        let single = [quadFace(quad, w: w, h: h)].compactMap { $0 }
+        guard hull.count >= 6 else { return single }
+
+        // Seen at a corner the outline is a hexagon: each visible face is a parallelogram made of three
+        // neighbouring outline corners plus the inner corner C where the faces meet. There are two ways
+        // to pick the corners; the right one has real cube edges (strong colour/shading change) along C's spokes.
+        let hex = reducePolygon(hull, to: 6)
+        var options: [(faces: [[Vec2]], score: Double, consistency: Double)] = []
+        for p in 0..<2 {
+            let outer = [p, p + 2, p + 4]
+            let est = outer.map { i in hex[(i + 5) % 6] + hex[(i + 1) % 6] - hex[i] }
+            var bi = 0, bj = 1, bd = Double.infinity
+            for a in 0..<3 { for b in (a + 1)..<3 {
+                let d = (est[a] - est[b]).length
+                if d < bd { bd = d; bi = a; bj = b }
+            } }
+            let c = (est[bi] + est[bj]) * 0.5
+            let score = outer.map { edgeStrength(c, hex[($0 + 1) % 6], w: w, h: h) }.reduce(0, +) / 3
+            options.append((outer.map { i in [hex[(i + 5) % 6], hex[i], hex[(i + 1) % 6], c] }, score, bd / hullArea.squareRoot()))
+        }
+        let chosen = options[0].score >= options[1].score ? options[0] : options[1]
+        let other = options[0].score >= options[1].score ? options[1] : options[0]
+        let dominant = (chosen.faces.map(polygonArea).max() ?? 0) / hullArea
+        // Only trust the corner split when the evidence is clear; otherwise it's one face seen head-on
+        // (possibly with thin strips of the sides), which is read best as a single face.
+        guard chosen.consistency < 0.1, chosen.score >= 80, chosen.score >= 1.5 * other.score, dominant >= 0.55
+        else { return single }
+        return chosen.faces.filter { polygonArea($0) >= 0.06 * hullArea }.compactMap { quadFace($0, w: w, h: h) }
+    }
+
+    /// Reads a face given its 4 outline corners (in order around the face).
+    private func quadFace(_ corners: [Vec2], w: Int, h: Int) -> DetectedFace? {
+        guard corners.count == 4 else { return nil }
+        var q = corners
+        if (q[1] - q[0]).cross(q[3] - q[0]) < 0 { q = [q[0], q[3], q[2], q[1]] }   // never mirrored
+        func at(_ row: Double, _ col: Double) -> Vec2 {
+            let u = (col + 0.5) / 3, v = (row + 0.5) / 3
+            return q[0] * ((1 - u) * (1 - v)) + q[1] * (u * (1 - v)) + q[2] * (u * v) + q[3] * ((1 - u) * v)
+        }
+        let cellW = min((q[1] - q[0]).length, (q[2] - q[3]).length) / 3
+        let cellH = min((q[3] - q[0]).length, (q[2] - q[1]).length) / 3
+        guard min(cellW, cellH) >= 3 else { return nil }
+        let rad = max(1.0, 0.22 * min(cellW, cellH))
+        var cells: [DetectedSticker?] = []
+        for row in 0..<3 { for col in 0..<3 { cells.append(sampleCell(at(Double(row), Double(col)), rad, w: w, h: h)) } }
+        let colStep = (at(1, 2) - at(1, 0)) * 0.5, rowStep = (at(2, 1) - at(0, 1)) * 0.5
+        return DetectedFace(cells: cells, origin: at(1, 1) - colStep - rowStep, colStep: colStep, rowStep: rowStep, quad: q)
+    }
+
+    /// Average colour around a cell centre, using only the dominant class (coloured or white) so glare
+    /// doesn't wash out a coloured piece. Fingers/background over the cell make it "not visible".
+    private func sampleCell(_ c: Vec2, _ rad: Double, w: Int, h: Int) -> DetectedSticker? {
+        let ri = Int(rad.rounded(.up)), cx = Int(c.x), cy = Int(c.y)
+        guard cx >= 0, cy >= 0, cx < w, cy < h else { return nil }
+        var total = 0
+        var count = [0, 0, 0]
+        var sums = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
+        for y in max(0, cy - ri)...min(h - 1, cy + ri) {
+            for x in max(0, cx - ri)...min(w - 1, cx + ri) {
+                let dx = Double(x) + 0.5 - c.x, dy = Double(y) + 0.5 - c.y
+                guard dx * dx + dy * dy <= rad * rad else { continue }
+                total += 1
+                let j = y * w + x, k = Int(cls[j])
+                guard k > 0 else { continue }
+                count[k] += 1
+                sums[k][0] += Double(rgb[3 * j]); sums[k][1] += Double(rgb[3 * j + 1]); sums[k][2] += Double(rgb[3 * j + 2])
+            }
+        }
+        let k = count[1] >= count[2] ? 1 : 2
+        guard total > 0, count[k] >= 3, Double(count[k]) >= 0.4 * Double(total) else { return nil }
+        let m = Double(count[k])
+        return DetectedSticker(center: c, lab: LabColor(red: sums[k][0] / m, green: sums[k][1] / m, blue: sums[k][2] / m))
+    }
+
+    private func edgeStrength(_ a: Vec2, _ b: Vec2, w: Int, h: Int) -> Double {
+        let d = b - a, len = d.length
+        guard len > 1 else { return 0 }
+        let nrm = Vec2(x: -d.y / len * 3, y: d.x / len * 3)
+        func index(_ p: Vec2) -> Int? {
+            let x = Int(p.x), y = Int(p.y)
+            return x >= 0 && y >= 0 && x < w && y < h ? y * w + x : nil
+        }
+        var total = 0.0, cnt = 0.0, t = 0.15
+        while t <= 0.86 {
+            let p = a + d * t
+            if let i = index(p + nrm), let j = index(p - nrm) { total += Double(rgbDistance(i, j)); cnt += 1 }
+            t += 0.1
+        }
+        return cnt > 0 ? total / cnt : 0
+    }
+
+    private func boxSums(_ src: [Bool], w: Int, h: Int) {
+        let w1 = w + 1
+        for y in 0..<h {
+            var rowSum: Int32 = 0
+            for x in 0..<w {
+                if src[y * w + x] { rowSum += 1 }
+                integral[(y + 1) * w1 + x + 1] = integral[y * w1 + x + 1] + rowSum
+            }
+        }
+    }
+
+    private func boxSum(_ x: Int, _ y: Int, _ r: Int, _ w: Int, _ h: Int) -> (sum: Int32, count: Int32) {
+        let x0 = max(0, x - r), x1 = min(w, x + r + 1), y0 = max(0, y - r), y1 = min(h, y + r + 1), w1 = w + 1
+        let s = integral[y1 * w1 + x1] - integral[y0 * w1 + x1] - integral[y1 * w1 + x0] + integral[y0 * w1 + x0]
+        return (s, Int32((x1 - x0) * (y1 - y0)))
+    }
+
+    private func polygonArea(_ p: [Vec2]) -> Double {
+        guard p.count >= 3 else { return 0 }
+        var a = 0.0
+        for i in p.indices { a += p[i].cross(p[(i + 1) % p.count]) }
+        return abs(a) / 2
+    }
+
+    /// Repeatedly drops the corner whose removal loses the least area.
+    private func reducePolygon(_ poly: [Vec2], to k: Int) -> [Vec2] {
+        var hull = poly
+        while hull.count > k {
+            var best = 0, bestArea = Double.infinity
+            for i in hull.indices {
+                let p = hull[(i + hull.count - 1) % hull.count], q = hull[i], s = hull[(i + 1) % hull.count]
+                let a = abs((q - p).cross(s - p))
+                if a < bestArea { bestArea = a; best = i }
+            }
+            hull.remove(at: best)
+        }
+        return hull
     }
 
     private func convexHull(_ points: [Vec2]) -> [Vec2] {

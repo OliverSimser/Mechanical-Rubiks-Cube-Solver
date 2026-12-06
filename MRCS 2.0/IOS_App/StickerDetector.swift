@@ -57,7 +57,7 @@ private struct Region {
         guard fill > 0.72, fill < 1.2 else { return nil }
         let tr = cxx + cyy, disc = ((cxx - cyy) * (cxx - cyy) / 4 + cxy * cxy).squareRoot()
         let l1 = tr / 2 + disc, l2 = tr / 2 - disc
-        guard l2 > 0, l1 / l2 < 16 else { return nil }  // not too elongated
+        guard l2 > 0, l1 / l2 < 9 else { return nil }   // not too elongated (rejects glare/bevel strips)
         guard area / Double((maxX - minX + 1) * (maxY - minY + 1)) > 0.3 else { return nil }
         return (cxx / sd, cxy / sd, cyy / sd)
     }
@@ -183,8 +183,14 @@ final class StickerDetector {
         var faces = fitFaces(tiles)
         for fi in faces.indices { fillMissingCells(&faces[fi], regions: regions, w: w, h: h) }
 
+        // A patch must be several pieces big to count as a whole solved face; otherwise a single
+        // large piece (seen up close) would be mistaken for a solved face.
+        let sortedTileAreas = tiles.map(\.area).sorted()
+        let minUniform = sortedTileAreas.count >= 3 ? 4 * sortedTileAreas[sortedTileAreas.count / 2] : 0
+
         // A solved face of a stickerless cube can be one big single-colour square patch.
         for idx in faceRegions.sorted(by: { regions[$0].area > regions[$1].area }) where faces.count < 3 {
+            guard regions[idx].area >= minUniform else { continue }
             if faces.contains(where: { $0.contains(regions[idx].center) }) { continue }
             if let face = uniformFace(label: Int32(idx), region: regions[idx], w: w) { faces.append(face) }
         }
@@ -194,7 +200,7 @@ final class StickerDetector {
             let whole = labelRegions(w: w, h: h)
             for idx in 1..<whole.count where faces.count < 3 {
                 let r = whole[idx]
-                guard r.area >= minFace, r.parallelogramShape(w: w, h: h) != nil else { continue }
+                guard r.area >= max(minFace, minUniform), r.parallelogramShape(w: w, h: h) != nil else { continue }
                 if let face = uniformFace(label: Int32(idx), region: r, w: w) { faces.append(face) }
             }
         }
@@ -292,6 +298,12 @@ final class StickerDetector {
         let rad = 0.22 * min(face.colStep.length, face.rowStep.length)
         guard cr > 0, rad >= 1 else { return }
         let ri = Int(rad.rounded(.up))
+        func labelAt(_ p: Vec2) -> Int32 {
+            let x = Int(p.x), y = Int(p.y)
+            return x >= 0 && y >= 0 && x < w && y < h ? labels[y * w + x] : 0
+        }
+        var cellsPerLabel: [Int32: Int] = [:]
+        for i in 0..<9 { if let s = face.cells[i] { cellsPerLabel[labelAt(s.center), default: 0] += 1 } }
         for i in 0..<9 where face.cells[i] == nil {
             let c = face.point(row: Double(i / 3), col: Double(i % 3))
             let cx = Int(c.x), cy = Int(c.y)
@@ -299,6 +311,9 @@ final class StickerDetector {
             let label = labels[cy * w + cx]
             // Must be a colour patch no bigger than a face (a hand is much bigger).
             guard label > 0, regions[Int(label)].area < 10 * cr else { continue }
+            // A patch spanning k cells must be about k cells big; otherwise it's one piece read twice.
+            let used = cellsPerLabel[label, default: 0]
+            guard regions[Int(label)].area >= 0.7 * cr * Double(used + 1) else { continue }
             var total = 0, inside = 0
             var sr = 0.0, sg = 0.0, sb = 0.0
             for y in max(0, cy - ri)...min(h - 1, cy + ri) {
@@ -315,6 +330,7 @@ final class StickerDetector {
             guard total > 0, Double(inside) >= 0.7 * Double(total) else { continue }
             let k = Double(inside)
             face.cells[i] = DetectedSticker(center: c, lab: LabColor(red: sr / k, green: sg / k, blue: sb / k))
+            cellsPerLabel[label, default: 0] += 1
         }
     }
 
@@ -414,8 +430,8 @@ final class StickerDetector {
                     // A sticker is a shrunken copy of the lattice cell spanned by a and b.
                     let pred = ((a.x * a.x + b.x * b.x) / cr, (a.x * a.y + b.x * b.y) / cr, (a.y * a.y + b.y * b.y) / cr)
                     if bi.shapeDistance(pred) > 0.55 { continue }
-                    let rho2 = cr / bi.area
-                    if rho2 < 1.0 || rho2 > 3.0 { continue }
+                    let rho2 = cr / bi.area   // stickerless pieces nearly fill their cell
+                    if rho2 < 0.8 || rho2 > 3.0 { continue }
                     if let fit = collect(blobs, ids, anchor: i, a: a, b: b, cross: cr), isBetter(fit, than: best) { best = fit }
                 }
             }
@@ -429,6 +445,8 @@ final class StickerDetector {
         for m in ids {
             let bm = blobs[m], ratio = bm.area / bi.area
             if ratio < 0.4 || ratio > 2.5 || bi.shapeDistance(bm.shape) > 0.8 { continue }
+            // Every piece must roughly fill one grid cell; pieces of the wrong size mean the grid spacing is wrong.
+            if bm.area > 1.25 * cr || bm.area < 0.3 * cr { continue }
             let d = bm.center - bi.center
             let u = d.cross(b) / cr, v = a.cross(d) / cr
             let ru = u.rounded(), rv = v.rounded()

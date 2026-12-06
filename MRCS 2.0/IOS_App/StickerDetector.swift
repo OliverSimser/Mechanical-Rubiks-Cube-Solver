@@ -226,7 +226,7 @@ final class StickerDetector {
             }
         }
         faces.sort { $0.visibleCount > $1.visibleCount }
-        let interpretations = faces.isEmpty ? [] : [Interpretation(kind: .pieces, faces: faces)]
+        let interpretations: [Interpretation] = faces.isEmpty ? [] : [Interpretation(kind: .pieces, faces: faces)]
         return FrameDetection(interpretations: interpretations, tileCenters: tiles.map(\.center), width: w, height: h)
     }
 

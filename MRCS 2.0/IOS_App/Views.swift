@@ -61,7 +61,12 @@ struct ContentView: View {
                 }
             } else {
                 HStack(alignment: .top, spacing: 12) {
-                    CubeNetView(state: model.cubeState).frame(width: 144, height: 108)
+                    VStack(spacing: 2) {
+                        CubeNetView(state: model.provisionalState ?? model.cubeState).frame(width: 144, height: 108)
+                        if model.provisionalState != nil {
+                            Text("Unconfirmed guess – not sent yet").font(.system(size: 9)).foregroundStyle(.orange)
+                        }
+                    }
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Moves: \(model.moveHistory.count)").font(.headline)
                         Text(model.moveHistory.suffix(20).joined(separator: " "))

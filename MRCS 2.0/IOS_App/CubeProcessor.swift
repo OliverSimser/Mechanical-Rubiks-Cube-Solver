@@ -193,9 +193,14 @@ final class CubeProcessor {
 
         let w = Double(detection.width), h = Double(detection.height)
         func norm(_ p: Vec2) -> CGPoint { CGPoint(x: p.x / w, y: p.y / h) }
-        let overlay = (shown?.faces ?? []).enumerated().map { (idx, face) -> OverlayFace in
-            let corners = face.quad.map { $0.map(norm) }
-                ?? [(-0.5, -0.5), (-0.5, 2.5), (2.5, 2.5), (2.5, -0.5)].map { norm(face.point(row: $0.0, col: $0.1)) }
+        let shownFaces: [DetectedFace] = shown?.faces ?? []
+        let overlay = shownFaces.enumerated().map { (idx, face) -> OverlayFace in
+            var corners: [CGPoint] = []
+            if let q = face.quad {
+                corners = q.map { norm($0) }
+            } else {
+                for (r, c) in [(-0.5, -0.5), (-0.5, 2.5), (2.5, 2.5), (2.5, -0.5)] { corners.append(norm(face.point(row: r, col: c))) }
+            }
             let cells = face.cells.compactMap { $0 }.map { s -> (point: CGPoint, color: CubeColor?) in
                 (norm(s.center), mode == .tracking ? calibration.classify(s.lab)?.color : nil)
             }

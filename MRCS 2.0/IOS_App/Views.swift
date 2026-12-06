@@ -74,6 +74,24 @@ struct ContentView: View {
                         }
                     }
                 }
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(spacing: 2) {
+                        SeenFaceView(cells: model.seenCells).frame(width: 42, height: 42)
+                        Text("Seeing").font(.system(size: 9))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.trackerStatus).font(.caption).fixedSize(horizontal: false, vertical: true)
+                        if !model.seenReferences.isEmpty {
+                            Text("Reference centres – \(model.seenReferences)").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        ForEach(model.eventLog.indices.reversed(), id: \.self) { i in
+                            Text(model.eventLog[i])
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                }
                 HStack(spacing: 4) {
                     ForEach(model.swatches.indices, id: \.self) { i in
                         RoundedRectangle(cornerRadius: 3).fill(model.swatches[i]).frame(width: 16, height: 16)
@@ -167,6 +185,22 @@ struct OverlayView: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// The 3x3 colours currently read on the main face (grey = not read, dark = no face).
+struct SeenFaceView: View {
+    let cells: [CubeColor?]
+
+    var body: some View {
+        Canvas { ctx, size in
+            let s = min(size.width, size.height) / 3
+            for i in 0..<9 {
+                let rect = CGRect(x: CGFloat(i % 3) * s, y: CGFloat(i / 3) * s, width: s, height: s).insetBy(dx: 1, dy: 1)
+                let color: Color = cells.count == 9 ? (cells[i]?.swiftUIColor ?? .gray) : Color.black.opacity(0.4)
+                ctx.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(color))
+            }
+        }
     }
 }
 

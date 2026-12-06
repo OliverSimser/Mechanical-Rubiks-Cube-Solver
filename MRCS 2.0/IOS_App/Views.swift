@@ -87,7 +87,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.trackerStatus).font(.caption).fixedSize(horizontal: false, vertical: true)
                         if !model.seenReferences.isEmpty {
-                            Text("Reference centres – \(model.seenReferences)").font(.caption2).foregroundStyle(.secondary)
+                            Text("Centres seen: \(model.seenReferences)").font(.caption2).foregroundStyle(.secondary)
                         }
                         ForEach(model.eventLog.indices.reversed(), id: \.self) { i in
                             Text(model.eventLog[i])

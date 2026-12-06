@@ -10,6 +10,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var calibrationCount = 0
     @Published private(set) var calibrationHint = ""
     @Published private(set) var tilePoints: [CGPoint] = []
+    @Published private(set) var guideRect: CGRect?
     @Published private(set) var swatches: [Color] = []
     @Published private(set) var cubeState = CubeState.solved
     @Published private(set) var moveHistory: [String] = []
@@ -47,6 +48,8 @@ final class AppModel: ObservableObject {
 
     func useDefaultColors() { processor.useDefaultCalibration() }
 
+    func captureSide() { processor.captureSideManually() }
+
     /// User confirms the cube is solved again.
     func resetToSolved() {
         processor.resetTracking()
@@ -65,6 +68,7 @@ final class AppModel: ObservableObject {
         calibrationCount = u.calibrationCount
         calibrationHint = u.calibrationHint
         tilePoints = u.tilePoints
+        guideRect = u.guideRect
         if u.mode != mode {
             mode = u.mode
             if mode == .tracking {

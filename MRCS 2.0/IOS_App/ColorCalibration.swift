@@ -74,77 +74,138 @@ struct ColorCalibration {
 }
 
 extension ColorCalibration {
-    /// Labels 6 captured face colours: white = least saturated, the rest by hue order R<O<Y<G<B.
-    init?(capturedFaces c: [LabColor]) {
-        guard c.count == 6 else { return nil }
-        let white = c.indices.min { c[$0].chroma < c[$1].chroma }!
-        let others = c.indices.filter { $0 != white }.sorted { c[$0].hue < c[$1].hue }
-        let order: [CubeColor] = [.red, .orange, .yellow, .green, .blue]
-        let nominal: [Double] = [35, 60, 95, 138, 282]
-        var bestShift = 0, bestCost = Double.infinity
-        for s in 0..<5 {
-            var cost = 0.0
-            for i in 0..<5 { let d = abs(c[others[(i + s) % 5]].hue - nominal[i]); cost += min(d, 360 - d) }
-            if cost < bestCost { bestCost = cost; bestShift = s }
-        }
+    /// Uses the colour captured for each named side.
+    init(captured: [CubeColor: LabColor]) {
         var p = ColorCalibration.defaults.prototypes
-        p[CubeColor.white.rawValue] = c[white]
-        for i in 0..<5 { p[order[i].rawValue] = c[others[(i + bestShift) % 5]] }
+        for (color, lab) in captured { p[color.rawValue] = lab }
         self.init(prototypes: p)
+    }
+}
+
+extension CubeColor {
+    var name: String { ["WHITE", "RED", "BLUE", "ORANGE", "GREEN", "YELLOW"][rawValue] }
+
+    /// Rough check that a measured colour could be this side, so a hand, the background or the wrong side
+    /// isn't captured by mistake. Kept generous because lighting shifts colours.
+    func isPlausible(_ c: LabColor) -> Bool {
+        let h = c.hue
+        switch self {
+        case .white: return c.chroma < 20 && c.l > 55
+        case .red, .orange: return c.chroma >= 25 && (h < 85 || h > 330)
+        case .yellow: return c.chroma >= 25 && h >= 60 && h < 130
+        case .green: return c.chroma >= 20 && h >= 100 && h < 200
+        case .blue: return c.chroma >= 20 && h >= 200 && h < 330
+        }
     }
 }
 
 /// What calibration is currently seeing, shown to the user.
 enum CalibrationStatus {
-    case noFace, mixedColours, holding(Double), alreadyCaptured, captured, manualMixed
+    case noFace(CubeColor)
+    case mixedColours(CubeColor)
+    case holding(CubeColor, Double)
+    case alreadyCaptured(CubeColor, wanted: CubeColor)
+    case wrongColour(CubeColor, manual: Bool)
+    case captured(CubeColor, next: CubeColor?)
+    case manualMixed(CubeColor)
+    case done
 
     var hint: String {
         switch self {
-        case .noFace: return "Looking for a side… hold one side flat towards the camera, or fit it in the dashed square and tap Capture side."
-        case .mixedColours: return "That side isn't all one colour – the cube must be solved."
-        case .holding(let p): return "Found a side – hold still… \(Int(p * 100))%"
-        case .alreadyCaptured: return "Already have this colour – turn the cube to a new side."
-        case .captured: return "Got it! Now show a new side."
-        case .manualMixed: return "Couldn't read one colour – fill the dashed square with the side and try again."
+        case .noFace(let want):
+            return "Show the \(want.name) side flat to the camera (or fill the dashed square with it and tap Capture side)."
+        case .mixedColours(let want):
+            return "That side isn't all one colour – the cube must be solved. Show the \(want.name) side."
+        case .holding(let want, let p):
+            return "Reading the \(want.name) side – hold still… \(Int(p * 100))%"
+        case .alreadyCaptured(let seen, let want):
+            return "That's the \(seen.name) side again – show the \(want.name) side."
+        case .wrongColour(let want, let manual):
+            return manual
+                ? "That doesn't look \(want.name). Tap Capture side again to use it anyway."
+                : "That doesn't look \(want.name) – show the \(want.name) side."
+        case .captured(let got, let next):
+            return next.map { "Got \(got.name)! Now show the \($0.name) side." } ?? "Got \(got.name)! All 6 colours captured."
+        case .manualMixed(let want):
+            return "Couldn't read one colour – fill the dashed square with the \(want.name) side and try again."
+        case .done:
+            return "All 6 colours captured."
         }
     }
 }
 
-/// Collects one colour per solved face the user shows.
+/// Collects the colour of each named side of the solved cube, asking for them one at a time, so it never
+/// has to guess which colour is which.
 struct CalibrationCollector {
-    private(set) var captured: [LabColor] = []
+    static let order: [CubeColor] = [.white, .red, .blue, .orange, .green, .yellow]
+
+    private(set) var captured: [CubeColor: LabColor] = [:]
     private var candidate: LabColor?
     private var frames = 0
     private let requiredFrames = 8
-    var isComplete: Bool { captured.count >= 6 }
+    private var manualOverride: CubeColor?
 
-    mutating func reset() { captured = []; candidate = nil; frames = 0 }
+    var next: CubeColor? { Self.order.first { captured[$0] == nil } }
+    var isComplete: Bool { next == nil }
+
+    mutating func reset() { captured = [:]; candidate = nil; frames = 0; manualOverride = nil }
 
     mutating func push(_ face: DetectedFace?) -> CalibrationStatus {
-        guard !isComplete, let face = face else { frames = 0; return .noFace }
+        guard let want = next else { return .done }
+        guard let face = face else { frames = 0; return .noFace(want) }
         let labs = face.cells.compactMap { $0?.lab }
-        guard labs.count >= 8 else { frames = 0; return .noFace }
+        guard labs.count >= 8 else { frames = 0; return .noFace(want) }
         let mean = LabColor.mean(labs)
-        guard labs.allSatisfy({ $0.distance(to: mean) < 16 }) else { frames = 0; return .mixedColours }
-        guard captured.allSatisfy({ $0.distance(to: mean) > 14 }) else { frames = 0; return .alreadyCaptured }
+        guard labs.allSatisfy({ $0.distance(to: mean) < 16 }) else { frames = 0; return .mixedColours(want) }
+        if let dup = captured.first(where: { $0.value.distance(to: mean) <= 14 }) {
+            frames = 0
+            return .alreadyCaptured(dup.key, wanted: want)
+        }
+        guard want.isPlausible(mean) else { frames = 0; return .wrongColour(want, manual: false) }
         if let c = candidate, c.distance(to: mean) < 12 { frames += 1 } else { candidate = mean; frames = 1 }
-        guard frames >= requiredFrames, let c = candidate else { return .holding(Double(frames) / Double(requiredFrames)) }
-        frames = 0
-        captured.append(c)
-        return .captured
+        guard frames >= requiredFrames, let c = candidate else {
+            return .holding(want, Double(frames) / Double(requiredFrames))
+        }
+        return accept(c, as: want)
     }
 
     /// Manual capture from the 9 cells of the on-screen guide square.
     mutating func addManual(_ labs: [LabColor]) -> CalibrationStatus {
-        guard !isComplete, labs.count == 9 else { return .manualMixed }
+        guard let want = next else { return .done }
+        guard labs.count == 9 else { return .manualMixed(want) }
         let mean = LabColor.mean(labs)
         let good = labs.filter { $0.distance(to: mean) < 22 }
-        guard good.count >= 7 else { return .manualMixed }
+        guard good.count >= 7 else { return .manualMixed(want) }
         let m = LabColor.mean(good)
-        guard captured.allSatisfy({ $0.distance(to: m) > 14 }) else { return .alreadyCaptured }
-        captured.append(m)
-        candidate = nil
+        if let dup = captured.first(where: { $0.value.distance(to: m) <= 14 }) {
+            return .alreadyCaptured(dup.key, wanted: want)
+        }
+        // A second tap accepts a colour that failed the check (e.g. unusual lighting).
+        if !want.isPlausible(m) && manualOverride != want {
+            manualOverride = want
+            return .wrongColour(want, manual: true)
+        }
+        return accept(m, as: want)
+    }
+
+    private mutating func accept(_ c: LabColor, as color: CubeColor) -> CalibrationStatus {
+        captured[color] = c
         frames = 0
-        return .captured
+        candidate = nil
+        manualOverride = nil
+        // If two similar colours were shown the wrong way round, fix it: red's hue is below orange's,
+        // and yellow's is below green's.
+        swapIfReversed(lower: .red, higher: .orange)
+        swapIfReversed(lower: .yellow, higher: .green)
+        return .captured(color, next: next)
+    }
+
+    private mutating func swapIfReversed(lower: CubeColor, higher: CubeColor) {
+        guard let a = captured[lower], let b = captured[higher] else { return }
+        func hue(_ c: LabColor) -> Double { c.hue > 300 ? c.hue - 360 : c.hue }
+        if hue(a) > hue(b) {
+            captured[lower] = b
+            captured[higher] = a
+        }
     }
 }

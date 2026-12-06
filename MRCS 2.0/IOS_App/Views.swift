@@ -25,7 +25,8 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             CameraPreview(session: model.camera.session).ignoresSafeArea()
-            OverlayView(faces: model.overlayFaces, tilePoints: model.tilePoints, imageAspect: model.imageAspect).ignoresSafeArea()
+            OverlayView(faces: model.overlayFaces, tilePoints: model.tilePoints, guideRect: model.guideRect,
+                        imageAspect: model.imageAspect).ignoresSafeArea()
             VStack(spacing: 10) {
                 BLEStatusView(ble: model.ble)
                 Spacer()
@@ -52,8 +53,12 @@ struct ContentView: View {
                 Text(model.calibrationHint)
                     .font(.caption)
                     .foregroundStyle(.yellow)
-                Button("Skip (use default colours)") { model.useDefaultColors() }
-                    .buttonStyle(.bordered)
+                HStack {
+                    Button("Capture side") { model.captureSide() }
+                        .buttonStyle(.borderedProminent)
+                    Button("Skip (use default colours)") { model.useDefaultColors() }
+                        .buttonStyle(.bordered)
+                }
             } else {
                 HStack(alignment: .top, spacing: 12) {
                     CubeNetView(state: model.cubeState).frame(width: 144, height: 108)
@@ -125,6 +130,7 @@ struct CameraPreview: UIViewRepresentable {
 struct OverlayView: View {
     let faces: [OverlayFace]
     let tilePoints: [CGPoint]  // every square-shaped colour patch found (helps tuning)
+    let guideRect: CGRect?     // normalised; dashed square for manual calibration
     let imageAspect: CGFloat   // width / height of the camera image
 
     var body: some View {
@@ -134,6 +140,13 @@ struct OverlayView: View {
             if imageAspect > viewAspect { iw = ih * imageAspect; ox = (size.width - iw) / 2 }
             else { ih = iw / imageAspect; oy = (size.height - ih) / 2 }
             func map(_ p: CGPoint) -> CGPoint { CGPoint(x: ox + p.x * iw, y: oy + p.y * ih) }
+
+            if let g = guideRect {
+                let a = map(CGPoint(x: g.minX, y: g.minY)), b = map(CGPoint(x: g.maxX, y: g.maxY))
+                let rect = CGRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y)
+                ctx.stroke(Path(roundedRect: rect, cornerRadius: 10), with: .color(.white.opacity(0.85)),
+                           style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+            }
 
             for t in tilePoints {
                 let p = map(t)

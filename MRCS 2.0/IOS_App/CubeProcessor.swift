@@ -10,7 +10,7 @@ struct OverlayFace {
 
 extension Observation {
     /// Classifies stickers and records which neighbour centre lies past which edge (the "reference" faces).
-    init?(detection: FrameDetection, calibration: ColorCalibration) {
+    init?(detection: FrameDetection, calibration: ColorCalibration, preferredCenter: CubeColor? = nil) {
         var result: [FaceObservation] = detection.faces.map { face -> FaceObservation in
             var masks = [UInt8](repeating: ColorMask.all, count: 9)
             var labs = [LabColor?](repeating: nil, count: 9)
@@ -21,17 +21,25 @@ extension Observation {
             }
             return FaceObservation(masks: masks, neighborCenters: [:], labs: labs)
         }
+        // Keep the previous main face if it is about as visible as the best one, so the main face
+        // doesn't flip between two equally visible sides every frame (which would prevent a steady reading).
+        var detectedFaces = detection.faces
+        if let pc = preferredCenter, let best = result.first?.visibleCount,
+           let idx = result.firstIndex(where: { $0.masks[4] == pc.bit && $0.visibleCount >= best - 1 }), idx > 0 {
+            result.swapAt(0, idx)
+            detectedFaces.swapAt(0, idx)
+        }
         guard let primary = result.first, primary.visibleCount >= 5 else { return nil }
 
         for p in result.indices {
-            let fp = detection.faces[p]
+            let fp = detectedFaces[p]
             let cp = fp.point(row: 1, col: 1)
             let cr = fp.colStep.cross(fp.rowStep)
             guard abs(cr) > 1e-6 else { continue }
             for q in result.indices where q != p {
                 let m = result[q].masks[4]
                 guard let color = CubeColor.allCases.first(where: { $0.bit == m }),
-                      let qc = detection.faces[q].cells[4] else { continue }
+                      let qc = detectedFaces[q].cells[4] else { continue }
                 let d = qc.center - cp
                 let u = d.cross(fp.rowStep) / cr, v = fp.colStep.cross(d) / cr
                 if abs(u) > 1.3 * abs(v), abs(u) > 1.5 { result[p].neighborCenters[u > 0 ? 1 : 3] = color }
@@ -54,6 +62,10 @@ final class CubeProcessor {
         var calibrationHint: String
         var tilePoints: [CGPoint]
         var guideRect: CGRect?
+        var seenCells: [CubeColor?]          // what the camera reads on the main face (empty = no face)
+        var seenReferences: String
+        var trackerStatus: String
+        var event: String?
         var prototypes: [LabColor]
         var commits: [(move: String, state: CubeState)]
         var branchCount: Int
@@ -72,6 +84,8 @@ final class CubeProcessor {
     private var unexplainedStreak = 0
     private var manualCaptureRequested = false
     private var heldHint: (text: String, until: TimeInterval)?
+    private var trackerStatus = "Show the cube and hold it steady."
+    private var lastPrimaryCenter: CubeColor?
     private static let guideFraction = 0.55   // guide square side, as a fraction of image width
 
     init(queue: DispatchQueue) { self.queue = queue }
@@ -86,6 +100,7 @@ final class CubeProcessor {
         tracker.reset()               // the first known state is always the solved cube
         stabilizer.reset()
         unexplainedStreak = 0
+        trackerStatus = "Tracking from a solved cube. Turn a side, then hold the cube steady."
     }
 
     func process(_ pixelBuffer: CVPixelBuffer) {
@@ -101,6 +116,9 @@ final class CubeProcessor {
 
         var commits: [(move: String, state: CubeState)] = []
         var calibrationHint = ""
+        var seenCells: [CubeColor?] = []
+        var seenReferences = ""
+        var event: String?
         switch mode {
         case .calibrating:
             let now = ProcessInfo.processInfo.systemUptime
@@ -119,10 +137,19 @@ final class CubeProcessor {
                 beginTracking()
             }
         case .tracking:
-            let obs = Observation(detection: detection, calibration: calibration)
+            let obs = Observation(detection: detection, calibration: calibration, preferredCenter: lastPrimaryCenter)
+            if let primary = obs?.faces.first {
+                if let c = CubeColor.allCases.first(where: { $0.bit == primary.masks[4] }) { lastPrimaryCenter = c }
+                seenCells = primary.labs.map { lab in lab.flatMap { calibration.classify($0)?.color } }
+                let edgeNames = ["top", "right", "bottom", "left"]
+                seenReferences = primary.neighborCenters.keys.sorted()
+                    .map { "\(edgeNames[$0]): \(primary.neighborCenters[$0]!.letter)" }
+                    .joined(separator: ", ")
+            }
             if let stable = stabilizer.push(obs, at: ProcessInfo.processInfo.systemUptime) {
                 var state = tracker.committedState
-                switch tracker.process(stable) {
+                let outcome = tracker.process(stable)
+                switch outcome {
                 case .committed(let moves):
                     unexplainedStreak = 0
                     for move in moves {
@@ -136,6 +163,8 @@ final class CubeProcessor {
                 case .unchanged, .pending:
                     unexplainedStreak = 0
                 }
+                trackerStatus = Self.describe(outcome, pending: tracker.pendingOptions)
+                event = "\(Self.faceText(stable.faces[0])) → \(trackerStatus)"
                 if tracker.hypotheses.count == 1 { learnColors(from: stable, state: tracker.hypotheses[0].state) }
             }
         }
@@ -157,13 +186,34 @@ final class CubeProcessor {
 
         onUpdate?(Update(overlayFaces: overlay, imageAspect: w / h, mode: mode,
                          calibrationCount: collector.captured.count, calibrationHint: calibrationHint,
-                         tilePoints: detection.tileCenters.map(norm), guideRect: guideRect, prototypes: calibration.prototypes,
+                         tilePoints: detection.tileCenters.map(norm), guideRect: guideRect,
+                         seenCells: seenCells, seenReferences: seenReferences,
+                         trackerStatus: trackerStatus, event: event, prototypes: calibration.prototypes,
                          commits: commits, branchCount: tracker.hypotheses.count,
                          unexplainedStreak: unexplainedStreak))
     }
 
+    private static func describe(_ outcome: MoveTracker.Outcome, pending: [String]) -> String {
+        let undecided = pending.isEmpty ? "" : " Still deciding: \(pending.joined(separator: " or "))."
+        switch outcome {
+        case .unchanged:
+            return "No change – matches the tracked cube."
+        case .pending:
+            return "Saw a change – could be \(pending.joined(separator: " or ")). Keep going or show another side."
+        case .committed(let moves):
+            return "Move registered: \(moves.map(\.description).joined(separator: " "))." + undecided
+        case .unexplained:
+            return "Can't explain this view (misread?) – hold steadier or show the side you turned."
+        }
+    }
+
+    private static func faceText(_ f: FaceObservation) -> String {
+        let letters = f.masks.map { m in CubeColor.allCases.first { $0.bit == m }.map { String($0.letter) } ?? "?" }
+        return [0, 3, 6].map { letters[$0..<$0 + 3].joined() }.joined(separator: " ")
+    }
+
     private func learnColors(from obs: Observation, state: CubeState) {
-        for face in obs.faces {
+        for face in obs.faces.prefix(1) {
             let options = face.alignments(in: state)
             guard let first = options.first else { continue }
             let expected = Self.expectedColors(state, first)

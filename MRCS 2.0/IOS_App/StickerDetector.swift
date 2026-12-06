@@ -30,8 +30,16 @@ struct DetectedFace {
     }
 }
 
+/// One possible way of splitting what the camera sees into cube faces.
+struct Interpretation {
+    enum Kind: Int { case single, cornerA, cornerB, pieces }
+    var kind: Kind
+    var faces: [DetectedFace]
+}
+
 struct FrameDetection {
-    var faces: [DetectedFace]   // most stickers first
+    var interpretations: [Interpretation]   // most likely first; the move tracker picks the one that fits best
+    var faces: [DetectedFace] { interpretations.first?.faces ?? [] }
     var tileCenters: [Vec2]     // every square-shaped colour patch found (debug overlay)
     var width: Int              // size of the processed (downsampled) image
     var height: Int
@@ -155,10 +163,9 @@ final class StickerDetector {
         }
 
         // Main method: find the whole cube outline and split it into its visible faces.
-        let outlineFaces = silhouetteFaces(w: w, h: h)
-        if !outlineFaces.isEmpty {
-            let sorted = outlineFaces.sorted { Double($0.visibleCount) * $0.area > Double($1.visibleCount) * $1.area }
-            return FrameDetection(faces: sorted, tileCenters: outlineDebugPoints, width: w, height: h)
+        let outline = silhouetteInterpretations(w: w, h: h)
+        if !outline.isEmpty {
+            return FrameDetection(interpretations: outline, tileCenters: outlineDebugPoints, width: w, height: h)
         }
 
         // Fallback: find individual pieces and fit a grid to them.
@@ -219,7 +226,8 @@ final class StickerDetector {
             }
         }
         faces.sort { $0.visibleCount > $1.visibleCount }
-        return FrameDetection(faces: faces, tileCenters: tiles.map(\.center), width: w, height: h)
+        let interpretations = faces.isEmpty ? [] : [Interpretation(kind: .pieces, faces: faces)]
+        return FrameDetection(interpretations: interpretations, tileCenters: tiles.map(\.center), width: w, height: h)
     }
 
     // MARK: regions
@@ -398,7 +406,7 @@ final class StickerDetector {
     /// Finds the cube's outline (all colour/white pixels, with grooves closed up), then splits it into
     /// the 1–3 visible faces and reads each face as a 3x3 grid. Doesn't depend on pieces being separated,
     /// so same-coloured neighbouring pieces on a stickerless cube are still read correctly.
-    private func silhouetteFaces(w: Int, h: Int) -> [DetectedFace] {
+    private func silhouetteInterpretations(w: Int, h: Int) -> [Interpretation] {
         let n = w * h
         outlineDebugPoints = []
         if cubeMask.count != n {
@@ -480,11 +488,12 @@ final class StickerDetector {
         guard hull.count >= 4 else { return [] }
         let hullArea = polygonArea(hull)
         // A hand merged into the blob makes it very non-convex.
-        guard hullArea > 0, Double(blob.area) / hullArea > 0.8 else { return [] }
+        guard hullArea > 0, Double(blob.area) / hullArea > 0.7 else { return [] }
 
         let quad = reducePolygon(hull, to: 4)
         outlineDebugPoints = reducePolygon(hull, to: 6)
-        let single = [quadFace(quad, w: w, h: h)].compactMap { $0 }
+        let singleFaces = [quadFace(quad, w: w, h: h)].compactMap { $0 }
+        let single = singleFaces.isEmpty ? [] : [Interpretation(kind: .single, faces: singleFaces)]
         guard hull.count >= 6 else { return single }
 
         // Seen at a corner the outline is a hexagon: each visible face is a parallelogram made of three
@@ -504,14 +513,22 @@ final class StickerDetector {
             let score = outer.map { edgeStrength(c, hex[($0 + 1) % 6], w: w, h: h) }.reduce(0, +) / 3
             options.append((outer.map { i in [hex[(i + 5) % 6], hex[i], hex[(i + 1) % 6], c] }, score, bd / hullArea.squareRoot()))
         }
-        let chosen = options[0].score >= options[1].score ? options[0] : options[1]
-        let other = options[0].score >= options[1].score ? options[1] : options[0]
+        // Offer every plausible split; the move tracker keeps whichever one fits a possible cube state best.
+        var corners: [Interpretation] = []
+        for (p, option) in options.enumerated() where option.consistency < 0.25 {
+            let faces = option.faces.filter { polygonArea($0) >= 0.06 * hullArea }
+                .compactMap { quadFace($0, w: w, h: h) }
+                .sorted { $0.visibleCount * 1000 + Int($0.area) > $1.visibleCount * 1000 + Int($1.area) }
+            if !faces.isEmpty { corners.append(Interpretation(kind: p == 0 ? .cornerA : .cornerB, faces: faces)) }
+        }
+        // Guess which one to show first: a clear corner split, otherwise one face seen head-on.
+        let best = options[0].score >= options[1].score ? 0 : 1
+        let chosen = options[best], other = options[1 - best]
         let dominant = (chosen.faces.map(polygonArea).max() ?? 0) / hullArea
-        // Only trust the corner split when the evidence is clear; otherwise it's one face seen head-on
-        // (possibly with thin strips of the sides), which is read best as a single face.
-        guard chosen.consistency < 0.1, chosen.score >= 80, chosen.score >= 1.5 * other.score, dominant >= 0.55
-        else { return single }
-        return chosen.faces.filter { polygonArea($0) >= 0.06 * hullArea }.compactMap { quadFace($0, w: w, h: h) }
+        let cornerFirst = chosen.consistency < 0.1 && chosen.score >= 80 && chosen.score >= 1.5 * other.score && dominant >= 0.55
+        let preferredCorner: Interpretation.Kind = best == 0 ? .cornerA : .cornerB
+        corners.sort { ($0.kind == preferredCorner ? 0 : 1) < ($1.kind == preferredCorner ? 0 : 1) }
+        return cornerFirst ? corners + single : single + corners
     }
 
     /// Reads a face given its 4 outline corners (in order around the face).
@@ -538,7 +555,7 @@ final class StickerDetector {
     private func sampleCell(_ c: Vec2, _ rad: Double, w: Int, h: Int) -> DetectedSticker? {
         let ri = Int(rad.rounded(.up)), cx = Int(c.x), cy = Int(c.y)
         guard cx >= 0, cy >= 0, cx < w, cy < h else { return nil }
-        var total = 0
+        var total = 0, skin = 0
         var count = [0, 0, 0]
         var sums = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]
         for y in max(0, cy - ri)...min(h - 1, cy + ri) {
@@ -547,13 +564,18 @@ final class StickerDetector {
                 guard dx * dx + dy * dy <= rad * rad else { continue }
                 total += 1
                 let j = y * w + x, k = Int(cls[j])
+                // Skin: red-orange hue but far less saturated than red/orange pieces (which are 80–100%).
+                let hv = hue[j], s = sat[j]
+                if (hv <= 45 || hv >= 340) && s >= 18 && s < 72 && value[j] > 50 { skin += 1; continue }
                 guard k > 0 else { continue }
                 count[k] += 1
                 sums[k][0] += Double(rgb[3 * j]); sums[k][1] += Double(rgb[3 * j + 1]); sums[k][2] += Double(rgb[3 * j + 2])
             }
         }
+        // A finger over the cell: treat it as hidden rather than guessing a colour.
+        guard total > 0, Double(skin) < 0.25 * Double(total) else { return nil }
         let k = count[1] >= count[2] ? 1 : 2
-        guard total > 0, count[k] >= 3, Double(count[k]) >= 0.4 * Double(total) else { return nil }
+        guard count[k] >= 3, Double(count[k]) >= 0.4 * Double(total) else { return nil }
         let m = Double(count[k])
         return DetectedSticker(center: c, lab: LabColor(red: sums[k][0] / m, green: sums[k][1] / m, blue: sums[k][2] / m))
     }

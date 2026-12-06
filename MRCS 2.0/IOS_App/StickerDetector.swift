@@ -39,6 +39,8 @@ struct FrameDetection {
 private struct Region {
     var area = 0.0, sx = 0.0, sy = 0.0, sxx = 0.0, syy = 0.0, sxy = 0.0, sr = 0.0, sg = 0.0, sb = 0.0
     var minX = Int.max, maxX = Int.min, minY = Int.max, maxY = Int.min
+    var hx = 0.0, hy = 0.0, satSum = 0.0   // running hue (unit-vector sum) and saturation
+    var cls: UInt8 = 0                     // 1 = coloured, 2 = white
 
     var center: Vec2 { Vec2(x: sx / area + 0.5, y: sy / area + 0.5) }
     var lab: LabColor { LabColor(red: sr / area, green: sg / area, blue: sb / area) }
@@ -94,13 +96,26 @@ final class StickerDetector {
     private var mask: [Bool] = []
     private var colourMask: [Bool] = []
     private var labels: [Int32] = []
+    private var hue: [Int16] = []    // 0..359
+    private var sat: [UInt8] = []    // 0..100
+    private var cls: [UInt8] = []    // 0 = background, 1 = coloured, 2 = white
     private var stack: [Int] = []
+    private var lastW = 0, lastH = 0
+
+    private static let cosTable = (0..<360).map { cos(Double($0) * .pi / 180) }
+    private static let sinTable = (0..<360).map { sin(Double($0) * .pi / 180) }
+    private static let hueTolerance = cos(15.0 * .pi / 180)   // max hue difference from the region's average
+    private static let satTolerance = 25.0
 
     func detect(bgra base: UnsafePointer<UInt8>, width: Int, height: Int, bytesPerRow: Int) -> FrameDetection {
         let step = max(1, width / targetWidth)
         let w = width / step, h = height / step, n = w * h
+        lastW = w; lastH = h
         if mask.count != n {
             rgb = [UInt8](repeating: 0, count: n * 3)
+            hue = [Int16](repeating: 0, count: n)
+            sat = [UInt8](repeating: 0, count: n)
+            cls = [UInt8](repeating: 0, count: n)
             value = [Int32](repeating: 0, count: n)
             mask = [Bool](repeating: false, count: n)
             labels = [Int32](repeating: 0, count: n)
@@ -117,11 +132,19 @@ final class StickerDetector {
                 let r = (Int(r0[o0 + 2]) + Int(r0[o1 + 2]) + Int(r1[o0 + 2]) + Int(r1[o1 + 2])) >> 2
                 let i = y * w + x
                 rgb[3 * i] = UInt8(r); rgb[3 * i + 1] = UInt8(g); rgb[3 * i + 2] = UInt8(bl)
-                let mx = max(r, g, bl), mn = min(r, g, bl)
+                let mx = max(r, g, bl), mn = min(r, g, bl), d = mx - mn
                 value[i] = Int32(mx)
-                let v = Double(mx) / 255
-                let s = mx > 0 ? Double(mx - mn) / Double(mx) : 0
-                mask[i] = (v > 0.22 && s > 0.40) || (v > 0.40 && s < 0.22)   // coloured or white
+                var hh = 0
+                if d > 0 {
+                    if mx == r { hh = 60 * (g - bl) / d } else if mx == g { hh = 60 * (bl - r) / d + 120 } else { hh = 60 * (r - g) / d + 240 }
+                    if hh < 0 { hh += 360 }
+                }
+                hue[i] = Int16(hh % 360)
+                sat[i] = UInt8(mx > 0 ? d * 100 / mx : 0)
+                if mx > 56 && d * 100 > 40 * mx { cls[i] = 1 }          // coloured
+                else if mx > 102 && d * 100 < 22 * mx { cls[i] = 2 }    // white
+                else { cls[i] = 0 }
+                mask[i] = cls[i] != 0
             }
         }
 
@@ -181,38 +204,85 @@ final class StickerDetector {
 
     // MARK: regions
 
+    private struct Gate { var cls: UInt8; var hx: Double; var hy: Double; var norm: Double; var meanSat: Double }
+
     private func labelRegions(w: Int, h: Int) -> [Region] {
         let n = w * h
         for i in 0..<n { labels[i] = 0 }
         var regions = [Region()]   // index 0 = background
-        for start in 0..<n where mask[start] && labels[start] == 0 {
+        // Only start from pixels inside a uniform patch, so a blurry edge pixel can't set the region's colour.
+        for start in 0..<n where mask[start] && labels[start] == 0 && isCore(start, w: w, h: h) {
             let label = Int32(regions.count)
             labels[start] = label
             stack.removeAll(keepingCapacity: true)
             stack.append(start)
             var r = Region()
+            r.cls = cls[start]
             while let i = stack.popLast() {
                 let x = i % w, y = i / w, fx = Double(x), fy = Double(y)
                 r.area += 1; r.sx += fx; r.sy += fy; r.sxx += fx * fx; r.syy += fy * fy; r.sxy += fx * fy
                 r.sr += Double(rgb[3 * i]); r.sg += Double(rgb[3 * i + 1]); r.sb += Double(rgb[3 * i + 2])
                 r.minX = min(r.minX, x); r.maxX = max(r.maxX, x); r.minY = min(r.minY, y); r.maxY = max(r.maxY, y)
-                if x > 0 { visit(i - 1, from: i, label: label) }
-                if x < w - 1 { visit(i + 1, from: i, label: label) }
-                if y > 0 { visit(i - w, from: i, label: label) }
-                if y < h - 1 { visit(i + w, from: i, label: label) }
+                let hv = Int(hue[i])
+                r.hx += Self.cosTable[hv]; r.hy += Self.sinTable[hv]; r.satSum += Double(sat[i])
+                let gate = Gate(cls: r.cls, hx: r.hx, hy: r.hy,
+                                norm: (r.hx * r.hx + r.hy * r.hy).squareRoot(), meanSat: r.satSum / r.area)
+                if x > 0 { visit(i - 1, from: i, label: label, gate) }
+                if x < w - 1 { visit(i + 1, from: i, label: label, gate) }
+                if y > 0 { visit(i - w, from: i, label: label, gate) }
+                if y < h - 1 { visit(i + w, from: i, label: label, gate) }
             }
             regions.append(r)
         }
         return regions
     }
 
-    private func visit(_ j: Int, from i: Int, label: Int32) {
-        guard mask[j], labels[j] == 0 else { return }
-        let d = abs(Int(rgb[3 * i]) - Int(rgb[3 * j])) + abs(Int(rgb[3 * i + 1]) - Int(rgb[3 * j + 1]))
-              + abs(Int(rgb[3 * i + 2]) - Int(rgb[3 * j + 2]))
-        guard d < 60 else { return }   // colour edge: different square, or a touching finger
+    private func rgbDistance(_ i: Int, _ j: Int) -> Int {
+        abs(Int(rgb[3 * i]) - Int(rgb[3 * j])) + abs(Int(rgb[3 * i + 1]) - Int(rgb[3 * j + 1]))
+            + abs(Int(rgb[3 * i + 2]) - Int(rgb[3 * j + 2]))
+    }
+
+    private func isCore(_ i: Int, w: Int, h: Int) -> Bool {
+        let x = i % w, y = i / w
+        guard x > 0, y > 0, x < w - 1, y < h - 1 else { return false }
+        func similar(_ j: Int) -> Bool { mask[j] && cls[j] == cls[i] && rgbDistance(i, j) < 30 }
+        return similar(i - 1) && similar(i + 1) && similar(i - w) && similar(i + w)
+    }
+
+    private func visit(_ j: Int, from i: Int, label: Int32, _ g: Gate) {
+        guard mask[j], labels[j] == 0, cls[j] == g.cls, rgbDistance(i, j) < 60 else { return }
+        if g.cls == 1 {
+            // Compare with the region's average, not just the neighbour, so colours can't drift
+            // gradually (yellow -> orange -> red, or orange -> skin).
+            let hj = Int(hue[j])
+            guard Self.cosTable[hj] * g.hx + Self.sinTable[hj] * g.hy >= Self.hueTolerance * g.norm,
+                  abs(Double(sat[j]) - g.meanSat) < Self.satTolerance else { return }
+        }
         labels[j] = label
         stack.append(j)
+    }
+
+    /// Average colour of each cell of the centred guide square (manual calibration fallback).
+    func sampleGuide(fraction f: Double) -> [LabColor] {
+        let w = lastW, h = lastH
+        guard w > 0, h > 0, rgb.count >= w * h * 3 else { return [] }
+        let side = f * Double(w)
+        let ox = (Double(w) - side) / 2, oy = (Double(h) - side) / 2
+        let rad = side / 10
+        var out: [LabColor] = []
+        for row in 0..<3 { for col in 0..<3 {
+            let cx = ox + (Double(col) + 0.5) * side / 3, cy = oy + (Double(row) + 0.5) * side / 3
+            var sr = 0.0, sg = 0.0, sb = 0.0, k = 0.0
+            for y in max(0, Int(cy - rad))...min(h - 1, Int(cy + rad)) {
+                for x in max(0, Int(cx - rad))...min(w - 1, Int(cx + rad)) {
+                    let i = y * w + x
+                    sr += Double(rgb[3 * i]); sg += Double(rgb[3 * i + 1]); sb += Double(rgb[3 * i + 2])
+                    k += 1
+                }
+            }
+            if k > 0 { out.append(LabColor(red: sr / k, green: sg / k, blue: sb / k)) }
+        } }
+        return out
     }
 
     /// After the grid is known, read squares that weren't found on their own
@@ -276,7 +346,8 @@ final class StickerDetector {
         var q = hull
         if (q[1] - q[0]).cross(q[3] - q[0]) < 0 { q = [q[0], q[3], q[2], q[1]] }
         let quadArea = 0.5 * abs((q[2] - q[0]).cross(q[3] - q[1]))
-        guard quadArea > 0, r.area / quadArea > 0.85, r.area / quadArea < 1.15 else { return nil }
+        // Glare spots and the pits around the centre piece leave small holes, so allow some missing area.
+        guard quadArea > 0, r.area / quadArea > 0.75, r.area / quadArea < 1.15 else { return nil }
         for i in 0..<4 {
             let u = q[(i + 3) % 4] - q[i], v = q[(i + 1) % 4] - q[i]
             if abs(u.cross(v)) / (u.length * v.length) < 0.45 { return nil }   // corner angle too sharp

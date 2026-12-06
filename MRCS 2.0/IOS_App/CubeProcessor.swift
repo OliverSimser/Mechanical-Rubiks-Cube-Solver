@@ -70,6 +70,7 @@ final class CubeProcessor {
         var commits: [(move: String, state: CubeState)]
         var branchCount: Int
         var unexplainedStreak: Int
+        var provisional: CubeState?   // best guess while still deciding between possibilities
     }
 
     var onUpdate: ((Update) -> Void)?
@@ -172,7 +173,8 @@ final class CubeProcessor {
         let w = Double(detection.width), h = Double(detection.height)
         func norm(_ p: Vec2) -> CGPoint { CGPoint(x: p.x / w, y: p.y / h) }
         let overlay = detection.faces.enumerated().map { (idx, face) -> OverlayFace in
-            let corners = [(-0.5, -0.5), (-0.5, 2.5), (2.5, 2.5), (2.5, -0.5)].map { norm(face.point(row: $0.0, col: $0.1)) }
+            let corners = face.quad.map { $0.map(norm) }
+                ?? [(-0.5, -0.5), (-0.5, 2.5), (2.5, 2.5), (2.5, -0.5)].map { norm(face.point(row: $0.0, col: $0.1)) }
             let cells = face.cells.compactMap { $0 }.map { s -> (point: CGPoint, color: CubeColor?) in
                 (norm(s.center), mode == .tracking ? calibration.classify(s.lab)?.color : nil)
             }
@@ -190,7 +192,8 @@ final class CubeProcessor {
                          seenCells: seenCells, seenReferences: seenReferences,
                          trackerStatus: trackerStatus, event: event, prototypes: calibration.prototypes,
                          commits: commits, branchCount: tracker.hypotheses.count,
-                         unexplainedStreak: unexplainedStreak))
+                         unexplainedStreak: unexplainedStreak,
+                         provisional: mode == .tracking && !tracker.pendingOptions.isEmpty ? tracker.hypotheses.first?.state : nil))
     }
 
     private static func describe(_ outcome: MoveTracker.Outcome, pending: [String]) -> String {

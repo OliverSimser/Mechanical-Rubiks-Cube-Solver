@@ -9,44 +9,59 @@ struct OverlayFace {
 }
 
 extension Observation {
-    /// Classifies stickers and records which neighbour centre lies past which edge (the "reference" faces).
-    init?(detection: FrameDetection, calibration: ColorCalibration, preferredCenter: CubeColor? = nil) {
-        var result: [FaceObservation] = detection.faces.map { face -> FaceObservation in
-            var masks = [UInt8](repeating: ColorMask.all, count: 9)
-            var labs = [LabColor?](repeating: nil, count: 9)
-            for i in 0..<9 {
-                guard let s = face.cells[i] else { continue }
-                labs[i] = s.lab
-                if let c = calibration.classify(s.lab) { masks[i] = c.mask }
+    /// Classifies the stickers of every possible face split and works out which faces touch which.
+    init?(detection: FrameDetection, calibration: ColorCalibration) {
+        var views: [ViewInterpretation] = []
+        for interp in detection.interpretations {
+            let detected = interp.faces.filter { $0.visibleCount >= 3 }.sorted { $0.visibleCount > $1.visibleCount }
+            guard let first = detected.first, first.visibleCount >= 5 else { continue }
+            let faces = detected.map { face -> FaceObservation in
+                var masks = [UInt8](repeating: ColorMask.all, count: 9)
+                var labs = [LabColor?](repeating: nil, count: 9)
+                for i in 0..<9 {
+                    guard let s = face.cells[i] else { continue }
+                    labs[i] = s.lab
+                    if let c = calibration.classify(s.lab) { masks[i] = c.mask }
+                }
+                return FaceObservation(masks: masks, labs: labs)
             }
-            return FaceObservation(masks: masks, neighborCenters: [:], labs: labs)
+            let view = ViewInterpretation(kind: interp.kind.rawValue, faces: faces, links: Self.links(detected))
+            if !view.orientations.isEmpty { views.append(view) }
         }
-        // Keep the previous main face if it is about as visible as the best one, so the main face
-        // doesn't flip between two equally visible sides every frame (which would prevent a steady reading).
-        var detectedFaces = detection.faces
-        if let pc = preferredCenter, let best = result.first?.visibleCount,
-           let idx = result.firstIndex(where: { $0.masks[4] == pc.bit && $0.visibleCount >= best - 1 }), idx > 0 {
-            result.swapAt(0, idx)
-            detectedFaces.swapAt(0, idx)
-        }
-        guard let primary = result.first, primary.visibleCount >= 5 else { return nil }
+        guard !views.isEmpty else { return nil }
+        self.init(interpretations: views)
+    }
 
-        for p in result.indices {
-            let fp = detectedFaces[p]
-            let cp = fp.point(row: 1, col: 1)
-            let cr = fp.colStep.cross(fp.rowStep)
-            guard abs(cr) > 1e-6 else { continue }
-            for q in result.indices where q != p {
-                let m = result[q].masks[4]
-                guard let color = CubeColor.allCases.first(where: { $0.bit == m }),
-                      let qc = detectedFaces[q].cells[4] else { continue }
-                let d = qc.center - cp
-                let u = d.cross(fp.rowStep) / cr, v = fp.colStep.cross(d) / cr
-                if abs(u) > 1.3 * abs(v), abs(u) > 1.5 { result[p].neighborCenters[u > 0 ? 1 : 3] = color }
-                else if abs(v) > 1.3 * abs(u), abs(v) > 1.5 { result[p].neighborCenters[v > 0 ? 2 : 0] = color }
+    static func links(_ faces: [DetectedFace]) -> [FaceLink] {
+        var out: [FaceLink] = []
+        for a in faces.indices {
+            for b in faces.indices where b > a {
+                if let ea = edge(of: faces[a], toward: faces[b]), let eb = edge(of: faces[b], toward: faces[a]) {
+                    out.append(FaceLink(a: a, b: b, edgeA: ea, edgeB: eb))
+                }
             }
         }
-        self.init(faces: result.filter { $0.visibleCount >= 4 })
+        return out
+    }
+
+    /// Which image edge of `f` (0 top, 1 right, 2 bottom, 3 left) faces `g`.
+    private static func edge(of f: DetectedFace, toward g: DetectedFace) -> Int? {
+        // Faces cut from the cube outline share two exact corners.
+        if let q = f.quad, let r = g.quad {
+            let shared = (0..<4).filter { i in r.contains { ($0 - q[i]).length < 1.5 } }
+            if shared.count == 2 {
+                let i = shared[0], j = shared[1]
+                if j == i + 1 { return i }       // quad edges: q0q1 top, q1q2 right, q2q3 bottom
+                if i == 0 && j == 3 { return 3 } // q3q0 left
+            }
+        }
+        let cr = f.colStep.cross(f.rowStep)
+        guard abs(cr) > 1e-6 else { return nil }
+        let d = g.point(row: 1, col: 1) - f.point(row: 1, col: 1)
+        let u = d.cross(f.rowStep) / cr, v = f.colStep.cross(d) / cr
+        if abs(u) > 1.3 * abs(v), abs(u) > 1.5 { return u > 0 ? 1 : 3 }
+        if abs(v) > 1.3 * abs(u), abs(v) > 1.5 { return v > 0 ? 2 : 0 }
+        return nil
     }
 }
 
@@ -86,7 +101,7 @@ final class CubeProcessor {
     private var manualCaptureRequested = false
     private var heldHint: (text: String, until: TimeInterval)?
     private var trackerStatus = "Show the cube and hold it steady."
-    private var lastPrimaryCenter: CubeColor?
+    private var preferredKind: (kind: Int, until: TimeInterval)?   // face split the tracker last found best
     private static let guideFraction = 0.55   // guide square side, as a fraction of image width
 
     init(queue: DispatchQueue) { self.queue = queue }
@@ -101,6 +116,7 @@ final class CubeProcessor {
         tracker.reset()               // the first known state is always the solved cube
         stabilizer.reset()
         unexplainedStreak = 0
+        preferredKind = nil
         trackerStatus = "Tracking from a solved cube. Turn a side, then hold the cube steady."
     }
 
@@ -120,9 +136,13 @@ final class CubeProcessor {
         var seenCells: [CubeColor?] = []
         var seenReferences = ""
         var event: String?
+        let now = ProcessInfo.processInfo.systemUptime
+        // Show the face split the tracker last found to fit best (if still recent), else the detector's guess.
+        var shown = detection.interpretations.first
+        if mode == .tracking, let p = preferredKind, now < p.until,
+           let match = detection.interpretations.first(where: { $0.kind.rawValue == p.kind }) { shown = match }
         switch mode {
         case .calibrating:
-            let now = ProcessInfo.processInfo.systemUptime
             let status: CalibrationStatus
             if manualCaptureRequested {
                 manualCaptureRequested = false
@@ -138,16 +158,13 @@ final class CubeProcessor {
                 beginTracking()
             }
         case .tracking:
-            let obs = Observation(detection: detection, calibration: calibration, preferredCenter: lastPrimaryCenter)
-            if let primary = obs?.faces.first {
-                if let c = CubeColor.allCases.first(where: { $0.bit == primary.masks[4] }) { lastPrimaryCenter = c }
-                seenCells = primary.labs.map { lab in lab.flatMap { calibration.classify($0)?.color } }
-                let edgeNames = ["top", "right", "bottom", "left"]
-                seenReferences = primary.neighborCenters.keys.sorted()
-                    .map { "\(edgeNames[$0]): \(primary.neighborCenters[$0]!.letter)" }
-                    .joined(separator: ", ")
+            let obs = Observation(detection: detection, calibration: calibration)
+            if let faces = shown?.faces, let main = faces.max(by: { $0.visibleCount < $1.visibleCount }) {
+                seenCells = main.cells.map { cell in cell.flatMap { calibration.classify($0.lab)?.color } }
+                let centres = faces.compactMap { face in face.cells[4].flatMap { calibration.classify($0.lab)?.color } }
+                if !centres.isEmpty { seenReferences = centres.map { String($0.letter) }.joined(separator: " ") }
             }
-            if let stable = stabilizer.push(obs, at: ProcessInfo.processInfo.systemUptime) {
+            if let stable = stabilizer.push(obs, at: now) {
                 var state = tracker.committedState
                 let outcome = tracker.process(stable)
                 switch outcome {
@@ -165,14 +182,18 @@ final class CubeProcessor {
                     unexplainedStreak = 0
                 }
                 trackerStatus = Self.describe(outcome, pending: tracker.pendingOptions)
-                event = "\(Self.faceText(stable.faces[0])) → \(trackerStatus)"
+                let fit = tracker.lastFit
+                let view = stable.interpretations[fit?.interpretation ?? 0]
+                if fit != nil { preferredKind = (view.kind, now + 1.5) }
+                let misread = fit.map { $0.mismatches > 0 ? " (\($0.mismatches) misread)" : "" } ?? ""
+                event = view.faces.map(\.text).joined(separator: " | ") + misread + " → " + trackerStatus
                 if tracker.hypotheses.count == 1 { learnColors(from: stable, state: tracker.hypotheses[0].state) }
             }
         }
 
         let w = Double(detection.width), h = Double(detection.height)
         func norm(_ p: Vec2) -> CGPoint { CGPoint(x: p.x / w, y: p.y / h) }
-        let overlay = detection.faces.enumerated().map { (idx, face) -> OverlayFace in
+        let overlay = (shown?.faces ?? []).enumerated().map { (idx, face) -> OverlayFace in
             let corners = face.quad.map { $0.map(norm) }
                 ?? [(-0.5, -0.5), (-0.5, 2.5), (2.5, 2.5), (2.5, -0.5)].map { norm(face.point(row: $0.0, col: $0.1)) }
             let cells = face.cells.compactMap { $0 }.map { s -> (point: CGPoint, color: CubeColor?) in
@@ -210,25 +231,13 @@ final class CubeProcessor {
         }
     }
 
-    private static func faceText(_ f: FaceObservation) -> String {
-        let letters = f.masks.map { m in CubeColor.allCases.first { $0.bit == m }.map { String($0.letter) } ?? "?" }
-        return [0, 3, 6].map { letters[$0..<$0 + 3].joined() }.joined(separator: " ")
-    }
-
+    /// Slowly adapts the colour calibration using stickers whose colour is now known for certain.
     private func learnColors(from obs: Observation, state: CubeState) {
-        for face in obs.faces.prefix(1) {
-            let options = face.alignments(in: state)
-            guard let first = options.first else { continue }
-            let expected = Self.expectedColors(state, first)
-            guard options.dropFirst().allSatisfy({ Self.expectedColors(state, $0) == expected }) else { continue }
-            for i in 0..<9 { if let lab = face.labs[i] { calibration.adapt(expected[i], toward: lab) } }
-        }
-    }
-
-    private static func expectedColors(_ s: CubeState, _ a: (face: Face, rotation: Int)) -> [CubeColor] {
-        (0..<9).map { i in
-            let (r, c) = FaceObservation.canonicalCell(row: i / 3, col: i % 3, rotation: a.rotation)
-            return s.color(a.face, r, c)
+        let fit = obs.fit(state)
+        guard fit.cost.isFinite, fit.mismatches <= 1 else { return }
+        for cell in obs.interpretations[fit.interpretation].orientations[fit.orientation].cells {
+            let expected = state.facelets[cell.index]
+            if let lab = cell.lab, cell.mask & expected.bit != 0 { calibration.adapt(expected, toward: lab) }
         }
     }
 }

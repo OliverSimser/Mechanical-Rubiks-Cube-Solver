@@ -53,6 +53,7 @@ final class CubeProcessor {
         var calibrationCount: Int
         var calibrationHint: String
         var tilePoints: [CGPoint]
+        var guideRect: CGRect?
         var prototypes: [LabColor]
         var commits: [(move: String, state: CubeState)]
         var branchCount: Int
@@ -69,10 +70,14 @@ final class CubeProcessor {
     private var stabilizer = ObservationStabilizer()
     private var mode = Mode.calibrating
     private var unexplainedStreak = 0
+    private var manualCaptureRequested = false
+    private var heldHint: (text: String, until: TimeInterval)?
+    private static let guideFraction = 0.55   // guide square side, as a fraction of image width
 
     init(queue: DispatchQueue) { self.queue = queue }
 
-    func startCalibration() { queue.async { self.mode = .calibrating; self.collector.reset() } }
+    func captureSideManually() { queue.async { self.manualCaptureRequested = true } }
+    func startCalibration() { queue.async { self.mode = .calibrating; self.collector.reset(); self.heldHint = nil } }
     func useDefaultCalibration() { queue.async { self.calibration = .defaults; self.beginTracking() } }
     func resetTracking() { queue.async { self.beginTracking() } }
 
@@ -98,10 +103,18 @@ final class CubeProcessor {
         var calibrationHint = ""
         switch mode {
         case .calibrating:
-            let status = collector.push(detection.faces.first)
-            calibrationHint = status.hint
-            if case .captured = status, collector.isComplete,
-               let cal = ColorCalibration(capturedFaces: collector.captured) {
+            let now = ProcessInfo.processInfo.systemUptime
+            let status: CalibrationStatus
+            if manualCaptureRequested {
+                manualCaptureRequested = false
+                status = collector.addManual(detector.sampleGuide(fraction: Self.guideFraction))
+                heldHint = (status.hint, now + 2)
+            } else {
+                status = collector.push(detection.faces.first)
+                if case .captured = status { heldHint = (status.hint, now + 1) }
+            }
+            if let held = heldHint, now < held.until { calibrationHint = held.text } else { calibrationHint = status.hint }
+            if collector.isComplete, let cal = ColorCalibration(capturedFaces: collector.captured) {
                 calibration = cal
                 beginTracking()
             }
@@ -137,9 +150,14 @@ final class CubeProcessor {
             return OverlayFace(corners: corners, cells: cells, isPrimary: idx == 0)
         }
 
+        let guideHeight = Self.guideFraction * w / h
+        let guideRect: CGRect? = mode == .calibrating
+            ? CGRect(x: (1 - Self.guideFraction) / 2, y: (1 - guideHeight) / 2, width: Self.guideFraction, height: guideHeight)
+            : nil
+
         onUpdate?(Update(overlayFaces: overlay, imageAspect: w / h, mode: mode,
                          calibrationCount: collector.captured.count, calibrationHint: calibrationHint,
-                         tilePoints: detection.tileCenters.map(norm), prototypes: calibration.prototypes,
+                         tilePoints: detection.tileCenters.map(norm), guideRect: guideRect, prototypes: calibration.prototypes,
                          commits: commits, branchCount: tracker.hypotheses.count,
                          unexplainedStreak: unexplainedStreak))
     }

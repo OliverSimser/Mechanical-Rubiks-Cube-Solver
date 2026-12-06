@@ -11,6 +11,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var calibrationHint = ""
     @Published private(set) var tilePoints: [CGPoint] = []
     @Published private(set) var guideRect: CGRect?
+    @Published private(set) var seenCells: [CubeColor?] = []
+    @Published private(set) var seenReferences = ""
+    @Published private(set) var trackerStatus = ""
+    @Published private(set) var eventLog: [String] = []
     @Published private(set) var swatches: [Color] = []
     @Published private(set) var cubeState = CubeState.solved
     @Published private(set) var moveHistory: [String] = []
@@ -58,6 +62,7 @@ final class AppModel: ObservableObject {
 
     private func startFresh() {
         moveHistory.removeAll()
+        eventLog.removeAll()
         cubeState = .solved
         send("RESET", .solved)
     }
@@ -69,6 +74,13 @@ final class AppModel: ObservableObject {
         calibrationHint = u.calibrationHint
         tilePoints = u.tilePoints
         guideRect = u.guideRect
+        seenCells = u.seenCells
+        seenReferences = u.seenReferences
+        trackerStatus = u.trackerStatus
+        if let e = u.event {
+            eventLog.append(e)
+            if eventLog.count > 4 { eventLog.removeFirst(eventLog.count - 4) }
+        }
         if u.mode != mode {
             mode = u.mode
             if mode == .tracking {

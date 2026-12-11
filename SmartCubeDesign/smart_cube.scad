@@ -7,6 +7,7 @@
 // Centres hold 4 magnets (N S N S); the core holds 2 Hall sensors under each centre.
 
 part = "assembly";   // assembly | core_half_a | core_half_b | centre | centre_cap | edge | corner | tile
+                      // in place, for the viewer: core_full | centre_raw | edge_raw | corner_raw
 
 // ---------- main sizes (mm) ----------
 S  = 100;      // cube size (normal cube is 57; this is ~1.75x)
@@ -25,18 +26,18 @@ core_wall    = 2.4;
 boss_r       = 3.6;   // screw boss inside the core
 insert_d     = 4.0;   // hole for M3 heat-set insert (check your insert's datasheet)
 insert_depth = 6.5;
-sensor_r     = 6;     // Hall sensors: distance from the axis
+sensor_r     = 5.8;   // Hall sensors: distance from the axis (same as magnet_r)
 sensor_w     = 3.4;   // pocket for a TO-92 "UA" Hall sensor (e.g. US1881): 4.06 x 3.0 x 1.52 mm body,
 sensor_l     = 4.4;   // lying flat with its marked face up towards the magnets; legs bend down into the core
 sensor_angles = [-22.5, 112.5];   // A and B: 135 deg apart = electrically 45 deg (B reads inverted), leaves room for TO-92
 
 // ---------- centre ----------
-magnet_d   = 3.2;     // for 3 x 2 mm disc magnets (use 2.2 for 2 x 2 mm, 4.2 for 4 x 2 mm)
-magnet_h   = 2.2;     // magnet thickness + 0.2 (1.2 for 3 x 1 mm) so the magnet sits flush with the underside
-magnet_r   = 6;       // same radius as the sensors
+magnet_d   = 4.2;     // 4 x 2 mm disc magnets (3.2 for 3 x 2 mm)
+magnet_h   = 2.2;     // magnet thickness + 0.2 so the magnet sits flush with the underside
+magnet_r   = 5.8;     // keeps a 0.9 mm wall to the side of the centre's foot and 2 mm to the screw hole
 screw_d    = 3.4;     // M3 clearance
 bore_d     = 8;       // spring + screw head
-bore_floor = 36;      // spring sits here (screw M3 x 30)
+bore_floor = 30.5;    // spring seat: with M3 x 25 the spring works between 7 and 10.8 mm long
 cap_d      = 14;
 cap_h      = 2.5;
 
@@ -122,6 +123,7 @@ module core_full() {
         }
         for (r = axes) rotate(r) {
             translate([0,0,r_out - insert_depth]) cylinder(d = insert_d, h = 10);   // heat-set insert
+            translate([0,0,12.5]) cylinder(d = screw_d, h = R0);                    // room for the screw tip below the insert
             translate([0,0,8]) cylinder(d = 1.6, h = R0);                          // wire to insert (charging contact)
             // 2 Hall sensor pockets, each 22.5 deg from a magnet at rest, 1 mm wall left towards the centre
             for (s = sensor_angles) rotate([0,0,s])
@@ -161,3 +163,7 @@ if (part == "centre_cap")  centre_cap();
 if (part == "edge")        edge_print();
 if (part == "corner")      corner_print();
 if (part == "tile")        tile();
+if (part == "core_full")   core_full();
+if (part == "centre_raw")  centre();
+if (part == "edge_raw")    piece_raw([1,1,0]);
+if (part == "corner_raw")  piece_raw([1,1,1]);

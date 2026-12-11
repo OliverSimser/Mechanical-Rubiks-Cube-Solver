@@ -1,5 +1,5 @@
-## Mechanical-Rubiks-Cube-Solver
-The MRCS is a physical machine that uses 6 stepper motors, 6 TB6600 H-bridges, 3d printed parts (using Fusion 360 and Cura), and an Arduino UNO to solve the cube.
+## Mechanical-Rubiks-Cube-Solver V1.0
+The MRCS V1.0 is a physical machine that uses 6 stepper motors, 6 TB6600 H-bridges, 3d printed parts (using Fusion 360 and Cura), and an Arduino UNO to solve the cube.
 The user will enter the mixed state of the cube into the cube solving Java program I made, and the code analyses and outputs a series of turns that will solve the cube. Arduino IDE code is used to drive the
 motors and execute the turns for the cube given by the Java program. Short video of the physcial machine:
 
@@ -14,7 +14,26 @@ In this repository you can find:
 -3D printing/design photos
 -Block diagram of MRCS
 
- Built by myself and my friend Garry Zaugg.
+## Mechanical-Rubiks-Cube-Solver V2.0
+The MRCS V2.0 ..
+
+# MRCS smart cube – 3D viewer
+
+## Viewing the 3D model on another computer
+
+Clone or download the repo, then in the `SmartCubeDesign` folder run:
+
+```
+python -m http.server 8000
+```
+
+and open http://localhost:8000/viewer.html.
+
+That computer needs Python and an internet connection, because the 3D library loads online.
+
+ Built by Oliver Simser and Garry Zaugg
+
+
 
 
 

@@ -1,0 +1,10 @@
+﻿R U R' U' x6 = identity : true
+D == R L' F2 B2 R L' U L R' B2 F2 L R' : true
+order of (R U) = 105 (expected 105)
+
+=== 6 faces ===  tables built in 0.3 s (phase-1 depth up to 9, phase-2 up to 14)
+time limit  100 ms : avg 20.10  max 22  verified 50/50  D moves used 176   [17:1  18:3  19:4  20:26  21:14  22:2]
+time limit 1000 ms : avg 19.64  max 21  verified 50/50  D moves used 168   [17:1  18:6  19:11  20:24  21:8]
+
+=== 5 faces (no D) ===  tables built in 0.2 s (phase-1 depth up to 11, phase-2 up to 15)
+time limit  100 ms : avg 22.86  max 25  verified 50/50  D moves used 0   [21:3  22:16  23:18  24:11  25:2]

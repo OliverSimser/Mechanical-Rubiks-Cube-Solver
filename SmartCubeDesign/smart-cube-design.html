@@ -91,7 +91,7 @@
       <line x1="300" y1="40" x2="378" y2="40" stroke="#b0bec5"/>
       <text x="382" y="37">Centre cap – press-fit</text><text x="382" y="51">(access to the screw)</text>
       <line x1="224" y1="112" x2="378" y2="104" stroke="#b0bec5"/>
-      <text x="382" y="94">M3×30 stainless screw + washer</text><text x="382" y="108">+ spring. Screwed into a brass</text><text x="382" y="122">insert in the core: never turns.</text><text x="382" y="136">Tighter = more tension.</text>
+      <text x="382" y="94">M3×25 stainless screw + washer</text><text x="382" y="108">+ spring. Screwed into a brass</text><text x="382" y="122">insert in the core: never turns.</text><text x="382" y="136">Tighter = more tension.</text>
       <line x1="260" y1="200" x2="378" y2="190" stroke="#b0bec5"/>
       <text x="382" y="176">Centre piece: turns around the</text><text x="382" y="190">screw, floats 1 mm above the core</text><text x="382" y="204">(never rubs on it). 4 magnets in</text><text x="382" y="218">its underside: N S N S.</text>
       <line x1="254" y1="296" x2="378" y2="270" stroke="#b0bec5"/>
@@ -336,8 +336,8 @@ every few ms:
     <tr><th>Qty</th><th>Part</th><th>Search for</th><th>Where / notes</th></tr>
     <tr><td>1</td><td>ESP32-S3 Mini (you have it)</td><td>—</td><td>In the core. Needs 12 usable inputs: avoid GPIO0, 3, 45, 46 (boot pins) and 19/20 (USB). Add a PCF8575 expander if short.</td></tr>
     <tr><td>15–20</td><td>Bipolar latch Hall sensor, <b>digital</b>, bare TO-92 (3 legs)</td><td>"US1881 hall effect latch"</td><td>2 per face in the core pockets, marked face up. Rated 3.5–24 V → power from the battery; output is open-drain with the ESP32's internal pull-up (3.3 V safe). Not A3144 modules.</td></tr>
-    <tr><td>30</td><td>Neodymium discs <b>3×2 mm N52</b></td><td>"3x2mm neodymium N52"</td><td>4 per centre, N S N S, glued flush with the underside. (3×1 mm works too: set <code>magnet_h = 1.2</code>.)</td></tr>
-    <tr><td>6+</td><td>M3×30 screws, stainless A2 / brass</td><td>"M3 x 30 stainless socket head"</td><td>Non-magnetic, so they don't disturb the sensors.</td></tr>
+    <tr><td>24+</td><td>Neodymium discs <b>4×2 mm</b></td><td>"4x2mm neodymium magnet"</td><td>4 per centre, N S N S, glued flush with the underside (pocket 4.2 mm, set by <code>magnet_d</code>).</td></tr>
+    <tr><td>6+</td><td>M3×25 screws, stainless A2 / brass</td><td>"M3 x 25 stainless socket head"</td><td>Non-magnetic, so they don't disturb the sensors. 25 mm, not 30: leaves 3.5 mm of tension adjustment.</td></tr>
     <tr><td>6+</td><td>M3 brass heat-set inserts ≈4.6 mm OD × 5.7 mm</td><td>"M3 heat set insert 5.7mm"</td><td>Model hole is 4.0 mm. Press in with a soldering iron.</td></tr>
     <tr><td>6+</td><td>Compression springs OD 6–7 mm, ID ≥ 3.5 mm, 10–12 mm long, stainless</td><td>"stainless compression spring assortment"</td><td>In the 8 mm bore of each centre; tune tension with the screw.</td></tr>
     <tr><td>12</td><td>M3 stainless washers (7 mm)</td><td>"M3 washer stainless"</td><td>Between screw head and spring.</td></tr>

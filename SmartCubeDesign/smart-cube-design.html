@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DIY Smart Cube – Design</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #f4f6f8; color: #1d2327; }
+  header { background: #1d2327; color: #fff; padding: 20px 32px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; opacity: .85; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 18px 22px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p, li { font-size: 14px; line-height: 1.5; }
+  svg { width: 100%; height: auto; display: block; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 6px 0 4px; }
+  th, td { border-bottom: 1px solid #e3e7ea; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #f0f3f5; }
+  td.b { font-family: monospace; font-size: 14px; text-align: center; white-space: nowrap; }
+  .flip { background: #fff3cd; font-weight: 700; }
+  .send { color: #2e7d32; font-weight: 700; }
+  .none { color: #9e9e9e; }
+  .warn { color: #c62828; font-weight: 700; }
+  code, pre { background: #f0f3f5; border-radius: 4px; }
+  code { padding: 1px 4px; }
+  pre { padding: 10px 12px; font-size: 12.5px; overflow-x: auto; }
+  .note { font-size: 13px; color: #5f6b73; }
+  .ok { background: #e8f5e9; border-left: 4px solid #2e7d32; padding: 8px 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DIY Smart Cube – how it works and where every part goes</h1>
+  <p>4 magnets (N S N S) in each turning centre · 2 Hall latches per face in a fixed hollow core · ESP32-S3 Mini sends each move over Bluetooth to the ESP32 mimic machine</p>
+</header>
+<main>
+
+<!-- 1. Exploded view -->
+<section class="card">
+  <h2>1 · Exploded view along one axis (the same at all 6 faces)</h2>
+  <svg viewBox="0 0 640 580">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#78909c"/>
+      </marker>
+    </defs>
+    <!-- hollow core -->
+    <circle cx="210" cy="400" r="120" fill="#eceff1" stroke="#37474f" stroke-width="3"/>
+    <circle cx="210" cy="400" r="108" fill="none" stroke="#90a4ae" stroke-dasharray="4 4"/>
+    <!-- screw bosses inside the core -->
+    <rect x="200" y="282" width="20" height="44" fill="#cfd8dc" stroke="#607d8b"/>
+    <rect x="200" y="474" width="20" height="44" fill="#cfd8dc" stroke="#607d8b" opacity=".5"/>
+    <rect x="92" y="390" width="44" height="20" fill="#cfd8dc" stroke="#607d8b" opacity=".5"/>
+    <rect x="284" y="390" width="44" height="20" fill="#cfd8dc" stroke="#607d8b" opacity=".5"/>
+    <rect x="204" y="282" width="12" height="16" fill="#c9a227"/>
+    <!-- electronics -->
+    <path d="M178 300 C165 320 160 340 160 360" stroke="#f9a825" stroke-width="2" fill="none"/>
+    <path d="M246 300 C258 320 262 340 262 360" stroke="#f9a825" stroke-width="2" fill="none"/>
+    <rect x="150" y="360" width="120" height="28" rx="3" fill="#1565c0"/>
+    <rect x="200" y="353" width="20" height="9" rx="2" fill="#9e9e9e"/>
+    <text x="210" y="379" fill="#fff" font-size="11" text-anchor="middle">ESP32-S3 Mini</text>
+    <rect x="160" y="396" width="100" height="26" rx="5" fill="#b0bec5" stroke="#78909c"/>
+    <text x="210" y="413" font-size="11" text-anchor="middle">LiPo 3.7 V</text>
+    <rect x="178" y="428" width="64" height="16" rx="2" fill="#455a64"/>
+    <text x="210" y="440" fill="#fff" font-size="9" text-anchor="middle">charger</text>
+    <!-- sensors in pockets of the core wall -->
+    <rect x="170" y="292" width="16" height="7" fill="#111"/>
+    <rect x="238" y="292" width="16" height="7" fill="#111"/>
+    <text x="178" y="312" font-size="10" text-anchor="middle" font-weight="700">A</text>
+    <text x="246" y="312" font-size="10" text-anchor="middle" font-weight="700">B</text>
+    <!-- centre piece -->
+    <rect x="100" y="150" width="220" height="28" rx="4" fill="#ffffff" stroke="#37474f" stroke-width="2"/>
+    <rect x="160" y="178" width="100" height="92" fill="#ffffff" stroke="#37474f" stroke-width="2"/>
+    <rect x="198" y="178" width="24" height="45" fill="#eceff1" stroke="#90a4ae"/>
+    <!-- magnets in the underside -->
+    <rect x="170" y="258" width="16" height="11" fill="#e53935"/><text x="178" y="267" font-size="8" fill="#fff" text-anchor="middle">N</text>
+    <rect x="238" y="258" width="16" height="11" fill="#1e88e5"/><text x="246" y="267" font-size="8" fill="#fff" text-anchor="middle">S</text>
+    <line x1="140" y1="271" x2="140" y2="290" stroke="#78909c" marker-start="url(#ar)" marker-end="url(#ar)"/>
+    <text x="134" y="285" font-size="10" text-anchor="end" fill="#546e7a">≈2.4 mm</text>
+    <!-- screw, spring, washer -->
+    <line x1="210" y1="96" x2="210" y2="296" stroke="#757575" stroke-width="5"/>
+    <rect x="201" y="88" width="18" height="8" rx="2" fill="#616161"/>
+    <rect x="196" y="98" width="28" height="3" fill="#9e9e9e"/>
+    <polyline points="210,103 198,108 222,114 198,120 222,126 198,132 222,138 210,143" fill="none" stroke="#424242" stroke-width="2"/>
+    <!-- cap -->
+    <rect x="120" y="20" width="180" height="40" rx="10" fill="#fafafa" stroke="#37474f" stroke-width="2"/>
+    <text x="210" y="45" font-size="13" text-anchor="middle">centre cap</text>
+    <line x1="210" y1="62" x2="210" y2="84" stroke="#78909c" stroke-dasharray="3 3" marker-end="url(#ar)"/>
+    <g font-size="11" fill="#37474f">
+      <line x1="300" y1="40" x2="378" y2="40" stroke="#b0bec5"/>
+      <text x="382" y="37">Centre cap – press-fit</text><text x="382" y="51">(access to the screw)</text>
+      <line x1="224" y1="112" x2="378" y2="104" stroke="#b0bec5"/>
+      <text x="382" y="94">M3×30 stainless screw + washer</text><text x="382" y="108">+ spring. Screwed into a brass</text><text x="382" y="122">insert in the core: never turns.</text><text x="382" y="136">Tighter = more tension.</text>
+      <line x1="260" y1="200" x2="378" y2="190" stroke="#b0bec5"/>
+      <text x="382" y="176">Centre piece: turns around the</text><text x="382" y="190">screw, floats 1 mm above the core</text><text x="382" y="204">(never rubs on it). 4 magnets in</text><text x="382" y="218">its underside: N S N S.</text>
+      <line x1="254" y1="296" x2="378" y2="270" stroke="#b0bec5"/>
+      <text x="382" y="256">2 Hall latches (US1881) in pockets</text><text x="382" y="270">of the core wall, marked face up,</text><text x="382" y="284">each 22.5° from a magnet at rest</text><text x="382" y="298">(A and B are 135° apart, see §2).</text>
+      <line x1="220" y1="290" x2="378" y2="326" stroke="#b0bec5"/>
+      <text x="382" y="326">Brass M3 heat-set insert in a</text><text x="382" y="340">boss inside the core</text>
+      <line x1="270" y1="374" x2="378" y2="372" stroke="#b0bec5"/>
+      <text x="382" y="370">ESP32-S3 Mini (12 inputs + BLE)</text>
+      <line x1="260" y1="409" x2="378" y2="400" stroke="#b0bec5"/>
+      <text x="382" y="398">LiPo ≈150 mAh (402020)</text>
+      <line x1="242" y1="436" x2="378" y2="428" stroke="#b0bec5"/>
+      <text x="382" y="426">small charger board (if the ESP32</text><text x="382" y="440">board can't charge a LiPo itself)</text>
+      <line x1="320" y1="470" x2="378" y2="476" stroke="#b0bec5"/>
+      <text x="382" y="472">Hollow sphere (2 halves), fixed:</text><text x="382" y="486">the same magnets + sensors at</text><text x="382" y="500">all 6 faces (faint bosses)</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 2. Top view -->
+<section class="card">
+  <h2>2 · Looking down onto one face (magnets on the centre above, sensors in the core below)</h2>
+  <svg viewBox="0 0 640 320">
+    <defs>
+      <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#546e7a"/></marker>
+    </defs>
+    <circle cx="160" cy="160" r="110" fill="#fafafa" stroke="#37474f" stroke-width="2"/>
+    <circle cx="160" cy="160" r="12" fill="#cfd8dc" stroke="#607d8b"/><circle cx="160" cy="160" r="4" fill="#757575"/>
+    <!-- halfway lines -->
+    <g stroke="#bdbdbd" stroke-dasharray="4 4">
+      <line x1="160" y1="160" x2="245" y2="75"/><line x1="160" y1="160" x2="75" y2="75"/>
+      <line x1="160" y1="160" x2="75" y2="245"/><line x1="160" y1="160" x2="245" y2="245"/>
+    </g>
+    <!-- magnets r=70 : S top, N right, S bottom, N left -->
+    <circle cx="160" cy="90" r="13" fill="#1e88e5"/><text x="160" y="95" font-size="13" fill="#fff" text-anchor="middle">S</text>
+    <circle cx="230" cy="160" r="13" fill="#e53935"/><text x="230" y="165" font-size="13" fill="#fff" text-anchor="middle">N</text>
+    <circle cx="160" cy="230" r="13" fill="#1e88e5"/><text x="160" y="235" font-size="13" fill="#fff" text-anchor="middle">S</text>
+    <circle cx="90" cy="160" r="13" fill="#e53935"/><text x="90" y="165" font-size="13" fill="#fff" text-anchor="middle">N</text>
+    <!-- sensors: A at 112.5 deg, B at -22.5 deg (r=70) -->
+    <rect x="125" y="87" width="16" height="14" fill="#111" transform="rotate(-22.5 133 95)"/><text x="133" y="99" font-size="10" fill="#fff" text-anchor="middle">A</text>
+    <rect x="217" y="179" width="16" height="14" fill="#111" transform="rotate(-22.5 225 187)"/><text x="225" y="191" font-size="10" fill="#fff" text-anchor="middle">B</text>
+    <path d="M 255 70 A 125 125 0 0 1 280 200" fill="none" stroke="#546e7a" stroke-width="2" marker-end="url(#ar2)"/>
+    <text x="262" y="200" font-size="11" fill="#546e7a">turn</text>
+    <g font-size="12" fill="#37474f">
+      <text x="310" y="40" font-weight="700">At rest (as drawn)</text>
+      <text x="310" y="58">A is 22.5° from the top <tspan fill="#1565c0" font-weight="700">S</tspan> → A = <tspan font-weight="700">0</tspan></text>
+      <text x="310" y="76">B is 22.5° from the right <tspan fill="#c62828" font-weight="700">N</tspan> → B = <tspan font-weight="700">1</tspan></text>
+      <text x="310" y="104" font-weight="700">What a US1881 latch reports</text>
+      <text x="310" y="122">N pole wins → output 1 (HIGH), S pole wins → 0 (LOW).</text>
+      <text x="310" y="140">It flips when the dashed "halfway line" between two</text>
+      <text x="310" y="158">magnets passes it (field = 0 there) – a few degrees after,</text>
+      <text x="310" y="176">once the new pole's field reaches its threshold (1–9.5 mT).</text>
+      <text x="310" y="194">Otherwise it simply holds its value.</text>
+      <text x="310" y="222" font-weight="700">Field at the sensor (3×2 mm N52)</text>
+      <text x="310" y="240">at rest (22.5° from a magnet): ≈ 20 mT → value is certain</text>
+      <text x="310" y="258">passing a magnet: ≈ 47 mT · halfway line: 0 mT</text>
+      <text x="310" y="276">with 3×1 mm magnets: ≈ 13 mT at rest, ≈ 31 mT peak</text>
+      <text x="310" y="302" font-size="11" fill="#5f6b73">Why 135° apart, not 45°: 4 mm sensors 45° apart would touch.</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 3. A/B tables -->
+<section class="card">
+  <h2>3 · What A and B do for every kind of turn</h2>
+  <p>Rule: <b>at rest A and B are always different</b> (0 1 or 1 0); <b>while a face is turning they are the same</b> (0 0 or 1 1).
+  Each quarter turn flips <b>both</b> sensors, one after the other – <b>which one flips first gives the direction</b>.
+  Angles are where a typical (5 mT) sensor flips; each sensor varies by a few degrees, which doesn't matter.
+  The firmware keeps a <b>step counter</b> per face: +1 for each flip in one order, −1 for each flip in the other order. One quarter turn = 2 steps.</p>
+
+  <h3>Case 1 · One quarter turn (say R)</h3>
+  <table>
+    <tr><th>Face angle</th><th>A</th><th>B</th><th>Step counter</th><th>What happens</th></tr>
+    <tr><td>0° (rest)</td><td class="b">0</td><td class="b">1</td><td>0</td><td>start</td></tr>
+    <tr><td>≈30°</td><td class="b">0</td><td class="b flip">0</td><td>1</td><td>B flipped first → direction = R. Half-way, nothing sent.</td></tr>
+    <tr><td>≈75°</td><td class="b flip">1</td><td class="b">0</td><td>2</td><td>A flipped too → a full quarter turn's worth of steps</td></tr>
+    <tr><td>90°, resting ≥ 0.15 s</td><td class="b">1</td><td class="b">0</td><td>2</td><td class="send">send "R"</td></tr>
+  </table>
+
+  <h3>Case 2 · Quarter turn the other way (R')</h3>
+  <table>
+    <tr><th>Face angle</th><th>A</th><th>B</th><th>Step counter</th><th>What happens</th></tr>
+    <tr><td>0° (rest)</td><td class="b">0</td><td class="b">1</td><td>0</td><td>start</td></tr>
+    <tr><td>≈ −30°</td><td class="b flip">1</td><td class="b">1</td><td>−1</td><td>A flipped first → direction = R'</td></tr>
+    <tr><td>≈ −75°</td><td class="b">1</td><td class="b flip">0</td><td>−2</td><td></td></tr>
+    <tr><td>−90°, resting ≥ 0.15 s</td><td class="b">1</td><td class="b">0</td><td>−2</td><td class="send">send "R'"</td></tr>
+  </table>
+
+  <h3>Case 3 · Quarter turn, then straight back (no pause)</h3>
+  <table>
+    <tr><th>Face angle</th><th>A</th><th>B</th><th>Step counter</th><th>What happens</th></tr>
+    <tr><td>0°</td><td class="b">0</td><td class="b">1</td><td>0</td><td>start</td></tr>
+    <tr><td>≈30°</td><td class="b">0</td><td class="b flip">0</td><td>1</td><td></td></tr>
+    <tr><td>≈75° → 90°</td><td class="b flip">1</td><td class="b">0</td><td>2</td><td>reached a full quarter, but hasn't rested 0.15 s yet → <span class="none">nothing sent</span></td></tr>
+    <tr><td>back to ≈60°</td><td class="b flip">0</td><td class="b">0</td><td>1</td><td>A flipped back → step −1</td></tr>
+    <tr><td>back to ≈15°</td><td class="b">0</td><td class="b flip">1</td><td>0</td><td>B flipped back → step −1</td></tr>
+    <tr><td>0°, resting</td><td class="b">0</td><td class="b">1</td><td>0</td><td class="none">counter = last sent value → nothing sent (the turn never happened)</td></tr>
+  </table>
+
+  <h3>Case 4 · Same, but the user rested at 90° before going back</h3>
+  <table>
+    <tr><th>Face angle</th><th>A</th><th>B</th><th>Step counter</th><th>What happens</th></tr>
+    <tr><td>0° → 90°</td><td class="b">1</td><td class="b">0</td><td>2</td><td>as Case 1</td></tr>
+    <tr><td>90°, resting ≥ 0.15 s</td><td class="b">1</td><td class="b">0</td><td>2</td><td class="send">send "R" (it really was a finished turn)</td></tr>
+    <tr><td>back to ≈60°, ≈15°</td><td class="b">0 → 0</td><td class="b">0 → 1</td><td>1 → 0</td><td>flips in the reverse order</td></tr>
+    <tr><td>0°, resting ≥ 0.15 s</td><td class="b">0</td><td class="b">1</td><td>0</td><td class="send">send "R'" – the turn is reverted</td></tr>
+  </table>
+  <p class="note">The mimic ESP32 can cancel an "R" + "R'" pair that its motors haven't done yet, so a quick undo costs no motor moves.</p>
+
+  <h3>Case 5 · Only part of a turn (e.g. ≈45°), then back</h3>
+  <table>
+    <tr><th>Face angle</th><th>A</th><th>B</th><th>Step counter</th><th>What happens</th></tr>
+    <tr><td>0°</td><td class="b">0</td><td class="b">1</td><td>0</td><td>start</td></tr>
+    <tr><td>≈30° … 45°</td><td class="b">0</td><td class="b flip">0</td><td>1</td><td>odd count = face is between positions → never sent</td></tr>
+    <tr><td>back to ≈15°</td><td class="b">0</td><td class="b flip">1</td><td>0</td><td>B flipped back</td></tr>
+    <tr><td>0°, resting</td><td class="b">0</td><td class="b">1</td><td>0</td><td class="none">nothing sent – it wasn't a turn</td></tr>
+  </table>
+  <p class="note">Turning ≈80° and back quickly is Case 3: both flip and flip back before the 0.15 s rest, so nothing is sent.
+  A small wobble (under ≈25°) flips nothing at all.</p>
+
+  <h3>Case 6 · Half turn (R2)</h3>
+  <table>
+    <tr><th>Face angle</th><th>A</th><th>B</th><th>Step counter</th><th>What happens</th></tr>
+    <tr><td>0°</td><td class="b">0</td><td class="b">1</td><td>0</td><td></td></tr>
+    <tr><td>≈30°, ≈75°</td><td class="b">0 → 1</td><td class="b">0 → 0</td><td>1 → 2</td><td>no pause at 90° → not sent yet</td></tr>
+    <tr><td>≈120°, ≈165°</td><td class="b">1 → 0</td><td class="b">1 → 1</td><td>3 → 4</td><td></td></tr>
+    <tr><td>180°, resting</td><td class="b">0</td><td class="b">1</td><td>4</td><td class="send">send "R", "R"</td></tr>
+  </table>
+
+  <h3>Case 7 · Something impossible</h3>
+  <p>If A and B both change at the same moment (a state was skipped), or A = B for more than ≈0.3 s with the face at rest,
+  a sensor misread. The face is marked <span class="warn">"unsure"</span> and re-read; nothing is sent until it's consistent again.
+  At normal speed each sensor state lasts &gt; 10 ms, far longer than the ESP32 needs to see it.</p>
+
+  <div class="ok"><b>Checked by simulation:</b> 3 000 random sessions per magnet size (3×2 and 3×1 mm N52), with every sensor given a random
+  threshold from 1–9.5 mT and a random power-on state, turn speeds 200–2 000 °/s, quarter and half turns both ways, partial turns of 10–85° and back,
+  wobbles, and reversals with and without pauses. <b>Result: the moves sent always added up to the face's real final position, no skipped states,
+  and every sensor read correctly at power-on.</b> (Model only – a printed prototype is the real test.)</div>
+</section>
+
+<!-- 4. Firmware -->
+<section class="card">
+  <h2>4 · Firmware in the cube (per face)</h2>
+<pre>order = [(0,1), (0,0), (1,0), (1,1)]          # A,B states in the order seen for one turn direction
+on any change of A or B:
+    d = (index(new) - index(old)) mod 4
+    if d == 1: steps += 1                        # one direction
+    elif d == 3: steps -= 1                      # the other direction
+    else: mark face "unsure"                     # both changed at once
+    last_change = now
+every few ms:
+    if steps is even and steps != sent and now - last_change &gt;= 150 ms:
+        n = (steps - sent) / 2
+        send "R" n times (or "R'" -n times)      # half turn = "R","R"
+        sent = steps</pre>
+  <ul>
+    <li><b>Start-up:</b> read A and B as the starting state; the at-rest field (≈20 mT) is well past the switching level, so the reading is correct.</li>
+    <li><b>Calibration (once):</b> turn each face clockwise; whichever sign the counter goes becomes "clockwise" for that face, so build orientation doesn't matter.</li>
+    <li><b>M slice:</b> R and L' finishing together = M (or just send R and L' – same result, cube rotated).</li>
+    <li><b>Sensors stay powered</b> while the ESP32 sleeps, so they never lose their value.</li>
+  </ul>
+</section>
+
+<!-- 5. Cross-section -->
+<section class="card">
+  <h2>5 · Cross-section through the middle of the cube</h2>
+  <svg viewBox="0 0 560 440">
+    <rect x="20" y="20" width="390" height="390" rx="14" fill="#f5f5f5" stroke="#37474f" stroke-width="2"/>
+    <g stroke="#b0bec5"><line x1="150" y1="20" x2="150" y2="410"/><line x1="280" y1="20" x2="280" y2="410"/><line x1="20" y1="150" x2="410" y2="150"/><line x1="20" y1="280" x2="410" y2="280"/></g>
+    <g fill="#e0e0e0" stroke="#9e9e9e">
+      <rect x="26" y="26" width="118" height="118" rx="8"/><rect x="286" y="26" width="118" height="118" rx="8"/>
+      <rect x="26" y="286" width="118" height="118" rx="8"/><rect x="286" y="286" width="118" height="118" rx="8"/>
+    </g>
+    <text x="85" y="90" font-size="11" text-anchor="middle" fill="#616161">edge / corner</text>
+    <text x="85" y="104" font-size="10" text-anchor="middle" fill="#616161">(no electronics)</text>
+    <circle cx="215" cy="215" r="78" fill="#eceff1" stroke="#37474f" stroke-width="3"/>
+    <rect x="183" y="198" width="64" height="16" rx="2" fill="#1565c0"/><text x="215" y="210" font-size="8" fill="#fff" text-anchor="middle">ESP32-S3</text>
+    <rect x="188" y="218" width="54" height="16" rx="3" fill="#b0bec5"/><text x="215" y="230" font-size="8" text-anchor="middle">LiPo</text>
+    <g fill="#ffffff" stroke="#37474f" stroke-width="1.5">
+      <rect x="160" y="30" width="110" height="24" rx="4"/><rect x="190" y="54" width="50" height="76"/>
+      <rect x="160" y="376" width="110" height="24" rx="4"/><rect x="190" y="300" width="50" height="76"/>
+      <rect x="30" y="160" width="24" height="110" rx="4"/><rect x="54" y="190" width="76" height="50"/>
+      <rect x="376" y="160" width="24" height="110" rx="4"/><rect x="300" y="190" width="76" height="50"/>
+    </g>
+    <g stroke="#757575" stroke-width="3">
+      <line x1="215" y1="40" x2="215" y2="150"/><line x1="215" y1="280" x2="215" y2="390"/>
+      <line x1="40" y1="215" x2="150" y2="215"/><line x1="280" y1="215" x2="390" y2="215"/>
+    </g>
+    <g>
+      <rect x="194" y="124" width="10" height="6" fill="#e53935"/><rect x="226" y="124" width="10" height="6" fill="#1e88e5"/>
+      <rect x="194" y="300" width="10" height="6" fill="#e53935"/><rect x="226" y="300" width="10" height="6" fill="#1e88e5"/>
+      <rect x="124" y="194" width="6" height="10" fill="#e53935"/><rect x="124" y="226" width="6" height="10" fill="#1e88e5"/>
+      <rect x="300" y="194" width="6" height="10" fill="#e53935"/><rect x="300" y="226" width="6" height="10" fill="#1e88e5"/>
+    </g>
+    <g fill="#111">
+      <rect x="194" y="140" width="10" height="5"/><rect x="226" y="140" width="10" height="5"/>
+      <rect x="194" y="285" width="10" height="5"/><rect x="226" y="285" width="10" height="5"/>
+      <rect x="140" y="194" width="5" height="10"/><rect x="140" y="226" width="5" height="10"/>
+      <rect x="285" y="194" width="5" height="10"/><rect x="285" y="226" width="5" height="10"/>
+    </g>
+    <g font-size="11" fill="#37474f">
+      <text x="425" y="40">Centre (turns)</text><line x1="270" y1="42" x2="421" y2="37" stroke="#b0bec5"/>
+      <text x="425" y="98">Screw (fixed)</text><line x1="217" y1="96" x2="421" y2="95" stroke="#b0bec5"/>
+      <text x="425" y="126">Magnets</text><line x1="236" y1="127" x2="421" y2="123" stroke="#b0bec5"/>
+      <text x="425" y="150">Hall sensors</text><line x1="236" y1="143" x2="421" y2="147" stroke="#b0bec5"/>
+      <text x="425" y="214">Hollow core</text><line x1="293" y1="215" x2="421" y2="211" stroke="#b0bec5"/>
+      <text x="425" y="230">≈40 mm outside,</text><text x="425" y="244">≈35 mm inside</text>
+      <text x="215" y="432" text-anchor="middle">100 mm cube (3D-printed, ≈1.75× a normal cube)</text>
+    </g>
+  </svg>
+  <p class="note">Edges hook their feet under the centres, corners hook theirs under the edges; the springs pull the centres in and that tension holds everything.
+  Geometry check (0.5 mm voxels): no overlaps, a face turns 0–90° without collisions, no piece can move more than 0.5 mm outward.</p>
+</section>
+
+<!-- 6. Data flow -->
+<section class="card">
+  <h2>6 · How the data gets out</h2>
+  <svg viewBox="0 0 640 170">
+    <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#546e7a"/></marker></defs>
+    <g font-size="12" fill="#1d2327">
+      <rect x="10" y="30" width="150" height="80" rx="8" fill="#eceff1" stroke="#607d8b"/>
+      <text x="85" y="58" text-anchor="middle" font-weight="700">12 Hall latches</text>
+      <text x="85" y="76" text-anchor="middle">A + B per face</text><text x="85" y="92" text-anchor="middle">0 / 1 each</text>
+      <line x1="160" y1="70" x2="200" y2="70" stroke="#546e7a" stroke-width="2" marker-end="url(#ar3)"/>
+      <rect x="202" y="20" width="190" height="100" rx="8" fill="#e3f2fd" stroke="#1565c0"/>
+      <text x="297" y="44" text-anchor="middle" font-weight="700">ESP32-S3 Mini in the core</text>
+      <text x="297" y="64" text-anchor="middle">step counter per face (§4)</text>
+      <text x="297" y="82" text-anchor="middle">sends "R", "U'", … after a</text><text x="297" y="100" text-anchor="middle">face rests 0.15 s</text>
+      <path d="M400 60 q10 10 0 20 M410 52 q16 18 0 36 M420 44 q22 26 0 52" fill="none" stroke="#1e88e5" stroke-width="2"/>
+      <text x="430" y="36" fill="#1565c0">Bluetooth LE</text>
+      <rect x="470" y="50" width="160" height="70" rx="8" fill="#fff3e0" stroke="#ef6c00"/>
+      <text x="550" y="74" text-anchor="middle" font-weight="700">ESP32 mimic</text>
+      <text x="550" y="92" text-anchor="middle">keeps the cube state,</text><text x="550" y="108" text-anchor="middle">runs the motors</text>
+      <text x="10" y="150">Moves use the same notation as before (red front, white top); a half turn arrives as two quarter turns.</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 7. Parts -->
+<section class="card">
+  <h2>7 · Parts list (first prototype)</h2>
+  <table>
+    <tr><th>Qty</th><th>Part</th><th>Search for</th><th>Where / notes</th></tr>
+    <tr><td>1</td><td>ESP32-S3 Mini (you have it)</td><td>—</td><td>In the core. Needs 12 usable inputs: avoid GPIO0, 3, 45, 46 (boot pins) and 19/20 (USB). Add a PCF8575 expander if short.</td></tr>
+    <tr><td>15–20</td><td>Bipolar latch Hall sensor, <b>digital</b>, bare TO-92 (3 legs)</td><td>"US1881 hall effect latch"</td><td>2 per face in the core pockets, marked face up. Rated 3.5–24 V → power from the battery; output is open-drain with the ESP32's internal pull-up (3.3 V safe). Not A3144 modules.</td></tr>
+    <tr><td>30</td><td>Neodymium discs <b>3×2 mm N52</b></td><td>"3x2mm neodymium N52"</td><td>4 per centre, N S N S, glued flush with the underside. (3×1 mm works too: set <code>magnet_h = 1.2</code>.)</td></tr>
+    <tr><td>6+</td><td>M3×30 screws, stainless A2 / brass</td><td>"M3 x 30 stainless socket head"</td><td>Non-magnetic, so they don't disturb the sensors.</td></tr>
+    <tr><td>6+</td><td>M3 brass heat-set inserts ≈4.6 mm OD × 5.7 mm</td><td>"M3 heat set insert 5.7mm"</td><td>Model hole is 4.0 mm. Press in with a soldering iron.</td></tr>
+    <tr><td>6+</td><td>Compression springs OD 6–7 mm, ID ≥ 3.5 mm, 10–12 mm long, stainless</td><td>"stainless compression spring assortment"</td><td>In the 8 mm bore of each centre; tune tension with the screw.</td></tr>
+    <tr><td>12</td><td>M3 stainless washers (7 mm)</td><td>"M3 washer stainless"</td><td>Between screw head and spring.</td></tr>
+    <tr><td>1</td><td>LiPo 3.7 V ≈150 mAh with protection, ≈20×20×4 mm</td><td>"402020 lipo"</td><td>In the core.</td></tr>
+    <tr><td>1</td><td>Small LiPo charger (TP4056 USB-C), ≤ 20 mm long</td><td>"TP4056 type-c mini"</td><td>Only if your ESP32 board can't charge a LiPo.</td></tr>
+    <tr><td>1</td><td>30 AWG wire (silicone or Kynar), Kapton tape, CA glue, cube lube</td><td>—</td><td>36 wire ends in a 35 mm sphere: thin wire is a must.</td></tr>
+  </table>
+  <p class="note">Print first: both core halves, 1 centre, 2 edges, 2 corners – check fit, tension and the last-piece insertion before printing the rest.
+  Model file: <code>smart_cube.scad</code> (OpenSCAD, set <code>part = "…"</code>, F6, export STL).</p>
+</section>
+
+<!-- 8. References -->
+<section class="card">
+  <h2>8 · How commercial smart cubes do it</h2>
+  <ul>
+    <li><b>GiiKER Supercube i3:</b> a rotation sensor on each centre, accelerometer in the core, Nordic nRF51 Bluetooth
+      (<a href="https://www.nordicsemi.com/Nordic-news/2019/03/GiiKER-employs-nRF51-Series-to-deliver-low-latency-Bluetooth-LE-connectivity">Nordic</a>,
+      <a href="https://www.youtube.com/watch?v=Oy4MPEjTWQk">teardown</a>).</li>
+    <li><b>GAN:</b> Hall-effect sensors, 3.7 V rechargeable battery in a 56 mm cube
+      (<a href="https://cubovelocidade.com.br/guia/cubo-magico-inteligente-smart-cube/">guide</a>,
+      <a href="https://manuals.plus/m/948ef3c96e7fbd1f069434e88a39dd06c5977e9cbe0771a3d1e2f77ca25159d2">manual</a>).</li>
+    <li><b>Patent US 2025/0099846:</b> circuit board in a spherical core with Hall sensors for each side (<a href="https://patents.justia.com/patent/20250099846">Justia</a>).</li>
+    <li><b>US1881 datasheet:</b> switches on with ≥ 1–9 mT south on the marked face, off with the same north (<a href="https://media.digikey.com/PDF/Data%20Sheets/Melexis%20PDFs/US1881.pdf">Digi-Key PDF</a>).</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

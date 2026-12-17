@@ -28,6 +28,7 @@ python -m http.server 8000
 ```
 
 and open http://localhost:8000/viewer.html.
+Click the **MRCS 2.0 machine** tab at the top right to see the full machine (or open http://localhost:8000/viewer.html#machine).
 
 That computer needs Python and an internet connection, because the 3D library loads online.
 

@@ -1,0 +1,80 @@
+﻿1. Every motor axis goes through the cube centre (measured on the exported parts)
+  OK  side bracket spigot hole: offset from the axis (343 pts)           0.00 mm    (need <= 0.05)
+  OK  U plate spigot hole: offset from the axis (342 pts)                0.00 mm    (need <= 0.05)
+  OK  D tower boss hole: offset from the axis (456 pts)                  0.00 mm    (need <= 0.05)
+  OK  D tower roof underside = NEMA face height                          0.00 mm    (need <= 0.01)
+2. Clearances
+  OK  servo_drive neck inside the middle slice (other layers sweep past)     1.25 mm    (need >= 1)
+  OK  servo_drive widens only beyond the layer sweep (radius 39.2)       1.76 mm    (need >= 1.5)
+  OK  servo_drive end to the servo spigot face                           1.00 mm    (need >= 0.5)
+  OK  servo_drive to the bracket plate hole (radial)                    10.20 mm    (need >= 5)
+  OK  post to any turning layer (side layers: along the axis)            7.25 mm    (need >= 5)
+  OK  post to the U/D layer sweep (radius 39.2)                         10.25 mm    (need >= 5)
+  OK  post to side servo_drive parts (sideways)                         20.00 mm    (need >= 5)
+  OK  post to side bracket plates (along the axis)                       9.00 mm    (need >= 3)
+  OK  base post bosses inside the base                                   6.00 mm    (need >= 0.5)
+  OK  U plate post bosses to bracket plates                              6.00 mm    (need >= 3)
+  OK  U plate bosses above the bracket plates                            9.00 mm    (need >= 3)
+  OK  D tower roof to the D attachment                                   7.50 mm    (need >= 3)
+  OK  NEMA bottom to base plate                                          2.25 mm    (need >= 1)
+  OK  side servo body to bracket side walls (zip-tie room)               2.90 mm    (need >= 2)
+  OK  saddle under the side servo body (pad gap, min)                    0.40 mm    (need >= 0.2)
+  OK  saddle under the side servo body (pad gap, max)                    0.40 mm    (need <= 1.0)
+  OK  saddle starts behind the flange bolt heads                         7.00 mm    (need >= 5)
+  OK  lock wedge sits above the platform when it first touches           5.72 mm    (need >= 2)
+  OK  converter: clear of the machine                                   67.00 mm    (need >= 2)
+  OK  converter: on the platform                                         3.00 mm    (need >= 0)
+  OK  drives + spacers: clear of the machine                            23.00 mm    (need >= 2)
+  OK  drives + spacers: on the platform                                  2.00 mm    (need >= 0)
+  OK  electrical box: clear of the machine                               4.00 mm    (need >= 2)
+  OK  electrical box: on the platform                                   20.00 mm    (need >= 0)
+  OK  TB6600: clear of the machine                                      34.00 mm    (need >= 2)
+  OK  TB6600: on the platform                                           10.00 mm    (need >= 0)
+  OK  breadboard: clear of the machine                                   7.00 mm    (need >= 2)
+  OK  breadboard: on the platform                                        6.00 mm    (need >= 0)
+  OK  control console: clear of the machine                             28.00 mm    (need >= 2)
+  OK  control console: on the platform                                   6.00 mm    (need >= 0)
+  OK  electronics boxes clear of each other                              5.00 mm    (need >= 2)
+  OK  cable room in front of the drives (plugs stick out ~40 mm)        52.00 mm    (need >= 45)
+  OK  machine on the platform                                            5.00 mm    (need >= 0)
+   platform: 660 x 390 mm
+3. Shaft engagement and loading the cube
+  OK  servo shaft inside servo_drive                                    26.00 mm    (need >= 20)
+  OK  M5 x 12 screw thread in the shaft (12 - wall)                      9.00 mm    (need >= 7)
+  OK  M5 x 12 screw shorter than the shaft thread (10 deep)             -1.00 mm    (need <= 0)
+  OK  NEMA shaft into the D attachment                                  10.50 mm    (need >= 8)
+  OK  bracket slides back (wedge gap) past the cube block                4.50 mm    (need >= 2)
+  OK  guide slots (20 mm) allow the full slide                           7.00 mm    (need >= 2)
+  OK  U plate lift frees the U part from the cube                        3.50 mm    (need >= 2)
+  OK  posts still in the U plate sockets when lifted                     8.00 mm    (need >= 6)
+4. Strength
+   peak torque 4.45 N┬╖m: key pressure on the plastic 13.9 MPa, neck shear  6.1 MPa (PAHT-CF ~60+, PETG ~40)
+   torque limit 2 N┬╖m: key pressure on the plastic  6.2 MPa, neck shear  2.8 MPa (PAHT-CF ~60+, PETG ~40)
+  OK  servo_drive key pressure at peak torque                           13.91 MPa   (need <= 20)
+  OK  servo_drive neck shear at peak torque                              6.15 MPa   (need <= 12)
+   U posts, peak torque 4.45 N┬╖m:  17.5 N per post, bending stress 1.09 MPa
+      PETG               top plate twists 0.226┬░
+      PLA                top plate twists 0.129┬░
+      PETG-CF / PLA-CF   top plate twists 0.100┬░
+      PAHT-CF            top plate twists 0.075┬░
+   U posts, torque limit 2 N┬╖m:   7.9 N per post, bending stress 0.49 MPa
+      PETG               top plate twists 0.101┬░
+      PLA                top plate twists 0.058┬░
+      PETG-CF / PLA-CF   top plate twists 0.045┬░
+      PAHT-CF            top plate twists 0.034┬░
+  OK  post bending stress at peak torque                                 1.09 MPa   (need <= 10)
+  OK  U servo weight per post (1.3 kg assumed)                           3.19 N     (need <= 50)
+  OK  servo flange bolt shear at peak torque (4 x M5 on ├ÿ70)            31.79 N     (need <= 500)
+5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)
+  OK  servo_drive        30.0 x   30.0 x   50.8 mm   bottom z = 0.00
+  OK  cube_attachment    16.2 x   16.2 x   19.0 mm   bottom z = 0.00
+  OK  servo_bracket     145.0 x  100.0 x   92.0 mm   bottom z = 0.00
+  OK  bracket_stop       16.0 x   32.0 x   50.0 mm   bottom z = 0.00
+  OK  lock_wedge         15.6 x   44.0 x   40.0 mm   bottom z = 0.00
+  OK  centre_base       148.0 x  148.0 x   64.2 mm   bottom z = 0.00
+  OK  u_post             20.0 x  166.0 x   20.0 mm   bottom z = 0.00
+  OK  u_plate           116.0 x  116.0 x   30.0 mm   bottom z = 0.00
+  OK  control_console   100.0 x  108.6 x   59.3 mm   bottom z = -0.00
+  OK  drive_spacer       30.0 x  150.0 x    9.5 mm   bottom z = 0.00
+
+ALL CHECKS PASSED

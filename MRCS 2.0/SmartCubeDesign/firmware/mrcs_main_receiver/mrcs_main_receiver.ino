@@ -1,8 +1,8 @@
 // MRCS 2.0 main controller – Freenove ESP32-S3 WROOM (N8R8).
 //  - Starts up assuming the machine's cube is solved.
-//  - Flash mode (flashMode = true, set by the LCD/encoder menu later): mirrors every smart-cube move on the
+//  - Flash mode (flashMode = true, set by the LCD/joystick menu later): mirrors every smart-cube move on the
 //    machine and updates the machine's cube state after every move.
-//  - Long press on the encoder button: ends flash mode and solves the machine's cube with the 5-face
+//  - Long press on the joystick (push the stick in): ends flash mode and solves the machine's cube with the 5-face
 //    two-phase solver (U R F L B servos only; D on the stepper is only used for mirroring).
 // Faces: U R F L B on the A6 servos (RS485/Modbus), D on the old NEMA17 through a step/dir driver.
 // Arduino IDE: board "ESP32S3 Dev Module", PSRAM "OPI PSRAM", Flash Size "8MB". Library: AccelStepper.
@@ -22,7 +22,8 @@ static BLEUUID CMD_UUID("6e1a0003-6d72-4373-8a5e-4d52435343ff");
 // ---------- pins (clean GPIOs on the Freenove ESP32-S3 WROOM board) ----------
 const int D_STEP_PIN = 1, D_DIR_PIN = 2, D_ENABLE_PIN = 14;   // to PUL+, DIR+, ENA+ (PUL-/DIR-/ENA- to GND)
 const int RS485_TX_PIN = 41, RS485_RX_PIN = 42;               // auto-direction TTL↔RS485 module
-const int ENC_SW_PIN = 6;                                     // EC11 push switch, other side to GND
+const int JOY_SW_PIN = 6;                                     // joystick SW (push the stick in), other side to GND
+const int JOY_X_PIN = 4, JOY_Y_PIN = 5;                       // joystick VRx / VRy for the menu; power the module from 3.3 V
 
 // ---------- behaviour ----------
 const uint32_t SOLVE_HOLD_MS = 800;    // button must be held this long to count as a real solve press
@@ -30,7 +31,7 @@ const uint32_t SOLVE_TIME_MS = 1500;   // solver search time; longer gives sligh
 const bool SOLVER_USES_D = false;      // false = 5-face solver
 const size_t HISTORY_MAX = 2000;
 
-// Set by the LCD/encoder menu. true = mirror the smart cube's moves on the machine.
+// Set by the LCD/joystick menu. true = mirror the smart cube's moves on the machine.
 volatile bool flashMode = false;
 
 // ---------- D stepper ----------
@@ -264,7 +265,7 @@ void updateMode() {
 void updateButton() {
   static bool wasDown = false, fired = false;
   static uint32_t downSince = 0;
-  bool down = digitalRead(ENC_SW_PIN) == LOW;
+  bool down = digitalRead(JOY_SW_PIN) == LOW;
   if (down && !wasDown) { downSince = millis(); fired = false; }
   if (down && !fired && millis() - downSince >= SOLVE_HOLD_MS) {
     fired = true;
@@ -347,7 +348,7 @@ void setup() {
   dMotor.setMaxSpeed(D_MAX_SPEED);
   dMotor.setAcceleration(D_ACCEL);
   dMotor.setMinPulseWidth(5);
-  pinMode(ENC_SW_PIN, INPUT_PULLUP);
+  pinMode(JOY_SW_PIN, INPUT_PULLUP);
 
   Solver::init();
   machineState.reset();          // power-up: the machine's cube is assumed solved

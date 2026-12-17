@@ -1,0 +1,370 @@
+// MRCS 2.0 machine: 3D-printed motor mounts plus models of the bought parts, all positioned from the cube centre.
+// Units mm. World: platform top is z = 0, cube centre at (0, 0, Hc). R = +X, L = -X, B = +Y, F = -Y, U = +Z, D = -Z.
+// Print parts:  servo_drive (x5)  cube_attachment (x1, D)  servo_bracket (x4)  bracket_stop (x4)  lock_wedge (x4)
+//               centre_base (x1)  u_post (x4)  u_plate (x1)  control_console (x1)  drive_spacer (x6)
+// View parts:   v_servo v_nema v_drive v_attachment  (face frame: +Z = out of the face, cube centre at 0)
+//               v_bracket v_stop v_wedge (R side, world z)  v_base v_posts v_plate v_console v_spacers (world)
+//               "assembly"  |  "info" (echo the numbers the viewer uses)
+part = "assembly";
+$fn = 64;
+
+// ---------- measured by you ----------
+cube_size = 55.5;
+servo_sq  = 60.2;      // servo flange width
+servo_len = 91.64;     // spigot face to the back of the servo
+
+// ---------- A6M60-400H2A1-M17 drawing (StepperOnline) ----------
+servo_pcd = 70;  servo_hole = 5.5;  spigot_d = 50;  spigot_h = 3;  flange_t = 6.5;
+shaft_d = 14;  shaft_l = 30;        // shaft length from the mounting face
+key_w = 5;  key_top = 16;           // 5 mm key (comes fitted to the motor); shaft + key measure 16 mm across
+shaft_tap = 10;                     // M5 thread in the shaft end, 10 deep
+
+// ---------- 17HE19-2004S drawing (StepperOnline) ----------
+nema_sq = 42.3;  nema_len = 48;  nema_boss_d = 22;  nema_boss_h = 2;
+nema_shaft_d = 5;  nema_shaft_l = 24;  nema_holes = 31;
+
+// ---------- cube attachment (your "pyramid cube atch.stl", copied to cube_attachment.stl), used on D ----------
+att_len = 19;       // along its axis
+att_step = 10.5;    // shaft end to the 16.2 mm block that sits in the cube centre
+att_hole = 10.5;    // depth of the 5 mm D hole
+
+// ---------- servo_drive: printed straight onto the servo shaft + key (no coupling, no metal shaft) ----------
+bore_fit = 0.1;     // extra diameter on the 14 mm bore; print the test and adjust
+key_fit = 0.2;      // extra width on the 5 mm keyway
+drive_bite = 26;    // length of servo shaft inside the part
+neck_d = 16;        // stays inside the middle slice (+-9.25) where the neighbouring layers sweep past
+neck_end = 41;      // past the sweep's reach (half the face diagonal, 39.25); wider from here
+drive_od = 30;
+wall_end = 41;      // underside of the M5 x 12 screw head (the head sits in the 9 mm bore)
+wall_t = 3;
+
+// ---------- printed frame ----------
+base_t = 8;  plate_t = 10;  bracket_w = 78;  wing = 50;  foot_len = 92;  foot_t = 8;  side_t = 6;
+post_w = 20;  post_xy = 45;  boss_w = 26;  socket_base = 12;  socket_top = 20;  lift = 12;
+wedge_gap = 13;  wedge_a = 3;  wedge_pre = 0.3;   // gap behind the bracket (= how far it slides back), wedge angle, preload
+tower_roof = 6;  fit = 0.25;
+m5 = 5.5;  m3 = 3.4;  nut5 = 8.0 / cos(30) + 0.5;  nut3 = 5.5 / cos(30) + 0.4;
+
+// ---------- control console (LCD 1602 + joystick module): typical sizes, check yours with calipers ----------
+con_w = 100;  con_tilt = 35;  con_h0 = 15;  con_len = 100;  con_t = 3;   // panel tilted 35 deg towards the user
+lcd_holes = [75, 31];  lcd_bezel = [71.6, 24.6];  lcd_standoff = 4.5;  lcd_v = 70;
+joy_holes = [26.5, 20];  joy_hole_d = 26;  joy_standoff = 8;  joy_v = 32;
+con_run = con_len * cos(con_tilt);
+con_top = con_h0 + con_len * sin(con_tilt);
+
+// ---------- one platform (18 mm plywood); positions of the bought boxes ----------
+plat = [-190, 470, -190, 200];                // x0 x1 y0 y1  ->  660 x 390 mm
+conv = [252, -184, 215, 180, 180];            // LVYUAN 800 W, 21.5 x 18 x 18 cm: x0 y0 w d h
+drive_x0 = 220;  drive_y0 = 48;  pitch = 50;  spacer_t = 9.5;  drive_d = 150;  drive_h = 170;   // A6-400RS 170 x 150 x 40
+jbox = [78, 78, 102, 54];                     // 4 x 4 in PVC electrical box: x0 y0 size height
+tb6600 = [-180, -180, 96, 71, 37];            // x0 y0 w d h (typical TB6600 box), front-left
+bboard = [192, -184, 55, 165];                // full-size breadboard: x0 y0 w d
+console_xy = [78, -184];                      // front-left corner of the console
+
+// ---------- derived positions (distance from the cube centre along each motor axis) ----------
+half          = cube_size / 2;
+att_outer     = half + att_step;                          // shaft end of the D attachment
+hole_bottom   = att_outer - att_hole;                     // where the NEMA shaft bottoms out in it
+shaft_end     = wall_end + wall_t;                        // servo shaft tip
+servo_face    = shaft_end + shaft_l;                      // servo mounting face (flange)
+drive_end     = shaft_end + drive_bite;                   // motor end of servo_drive, 1 mm short of the spigot
+nema_face     = hole_bottom + nema_shaft_l;               // NEMA shaft goes straight into the attachment
+Hc            = ceil(base_t + 2 + nema_face + nema_len);  // cube centre height above the platform
+bracket_front = servo_face - plate_t;                     // cube side of the servo bracket plate
+foot_rear     = bracket_front + foot_len;
+saddle_top    = Hc - servo_sq / 2 - 0.4;                  // 0.4 mm under the servo body: add a felt or rubber pad
+saddle_x0     = servo_face + flange_t + 7;                // behind the flange bolt heads
+stop_x        = foot_rear + wedge_gap;                    // lock wedge gap, at platform level
+wedge_raise   = wedge_pre / tan(wedge_a);                 // how high the wedge sits when it just touches
+base_half     = bracket_front;                            // the base edge is the bracket's end stop
+tower_in      = nema_sq + 0.8;
+tower_w       = tower_in + 8;
+nema_roof_z   = Hc - nema_face;                           // underside of the tower roof = NEMA mounting face
+tower_top     = nema_roof_z + tower_roof;
+u_plate_z     = Hc + servo_face - plate_t;                // underside of the U plate
+post_len      = u_plate_z - base_t;
+u_half        = post_xy + boss_w / 2;
+
+// ---------- bought parts ----------
+module servo() {   // mounting face at z = 0, body towards +z, shaft towards -z; cable connectors on -x
+  color("DimGray") {
+    difference() {
+      translate([-servo_sq / 2, -servo_sq / 2, 0]) cube([servo_sq, servo_sq, flange_t]);
+      for (a = [45:90:315]) rotate(a) translate([servo_pcd / 2, 0, -1]) cylinder(d = servo_hole, h = flange_t + 2);
+    }
+    intersection() {
+      translate([-servo_sq / 2, -servo_sq / 2, flange_t]) cube([servo_sq, servo_sq, servo_len - spigot_h - flange_t]);
+      cylinder(d = 70, h = servo_len);
+    }
+    for (y = [-14, 8]) translate([-servo_sq / 2 - 11, y, servo_len - spigot_h - 34]) cube([12, 12, 22]);
+    translate([0, 0, -spigot_h]) cylinder(d = spigot_d, h = spigot_h + 0.01);
+  }
+  color("Silver") {
+    translate([0, 0, -shaft_l]) cylinder(d = shaft_d, h = shaft_l + 0.01);
+    translate([-key_w / 2, shaft_d / 2 - 3, -shaft_l + 2]) cube([key_w, key_top - shaft_d + 3, 22]);   // 5 x 5 key
+  }
+}
+
+module nema() {   // mounting face at z = 0, body towards +z, shaft towards -z
+  difference() {
+    intersection() {
+      translate([-nema_sq / 2, -nema_sq / 2, 0]) cube([nema_sq, nema_sq, nema_len]);
+      cylinder(d = 52, h = nema_len);
+    }
+    for (x = [-1, 1], y = [-1, 1]) translate([x * nema_holes / 2, y * nema_holes / 2, -1]) cylinder(d = 3, h = 5.5);
+  }
+  color("Silver") {
+    translate([0, 0, -nema_boss_h]) cylinder(d = nema_boss_d, h = nema_boss_h + 0.01);
+    translate([0, 0, -nema_shaft_l]) difference() {
+      cylinder(d = nema_shaft_d, h = nema_shaft_l);
+      translate([2, -3, -1]) cube([2, 6, 16]);   // D flat, 15 mm long
+    }
+  }
+}
+
+module attachment_raw() { import("cube_attachment.stl"); }   // its axis is +Y, shaft end at y = 0
+
+// ---------- printed parts ----------
+// One piece from the servo shaft into the cube centre (face frame). The cube end copies your attachment's block.
+module servo_drive() {
+  difference() {
+    union() {
+      translate([0, 0, half - 8.5]) intersection() {
+        translate([-8.09, -8.09, 0]) cube([16.18, 16.18, 8.51]);
+        cylinder(d = 18.43, h = 8.51);
+      }
+      translate([0, 0, half]) cylinder(d = neck_d, h = neck_end - half + 0.01);
+      translate([0, 0, neck_end]) cylinder(d = drive_od, h = drive_end - neck_end);
+    }
+    translate([0, 0, half - 9.5]) cylinder(d = 9, h = wall_end - half + 9.5);      // cube screw head + M5 x 12 head
+    translate([0, 0, wall_end - 1]) cylinder(d = m5, h = wall_t + 2);
+    translate([0, 0, shaft_end]) cylinder(d = shaft_d + bore_fit, h = drive_bite + 1);
+    translate([-(key_w + key_fit) / 2, 0, shaft_end]) cube([key_w + key_fit, key_top - shaft_d / 2 + 0.2, drive_bite + 1]);
+    // clamp: 1.5 mm slit opposite the key, closed by an M3 x 12 screw + nut
+    translate([-0.75, -drive_od / 2 - 1, shaft_end + 6]) cube([1.5, drive_od / 2 + 1 - (shaft_d / 2 - 0.5), drive_bite]);
+    translate([0, -11, drive_end - 7]) rotate([0, 90, 0]) {
+      cylinder(d = m3, h = drive_od + 2, center = true);
+      translate([0, 0, 4]) cylinder(d = 6.2, h = 12);
+      translate([0, 0, -16]) rotate(30) cylinder(d = nut3, h = 12, $fn = 6);
+    }
+  }
+}
+
+module servo_bracket() {   // R side: motor axis along +X, platform at z = 0
+  wall = [[servo_face, foot_t], [servo_face, Hc], [foot_rear, saddle_top + 15], [foot_rear, foot_t]];
+  difference() {
+    union() {
+      translate([bracket_front, -bracket_w / 2, 0]) cube([plate_t, bracket_w, Hc + 35]);
+      translate([bracket_front, -wing, 0]) cube([foot_len, 2 * wing, foot_t]);
+      for (y0 = [bracket_w / 2 - side_t, -bracket_w / 2])                          // full-length side walls
+        translate([0, y0 + side_t, 0]) rotate([90, 0, 0]) linear_extrude(side_t) polygon(wall);
+      translate([saddle_x0, -bracket_w / 2, saddle_top - 5]) cube([foot_rear - saddle_x0, bracket_w, 5]);   // saddle under the body
+      translate([servo_face, -3, 0]) cube([foot_rear - servo_face, 6, saddle_top]);   // centre rib
+      translate([foot_rear - 10, -25, 0]) cube([10, 50, 32]);                         // heel: the lock wedge pushes here
+    }
+    translate([bracket_front - 1, 0, Hc]) rotate([0, 90, 0]) cylinder(d = spigot_d + 0.4, h = plate_t + 2);
+    for (a = [45:90:315]) translate([0, servo_pcd / 2 * cos(a), Hc + servo_pcd / 2 * sin(a)]) {
+      translate([bracket_front - 1, 0, 0]) rotate([0, 90, 0]) cylinder(d = m5, h = plate_t + 2);
+      translate([bracket_front - 0.01, 0, 0]) rotate([0, 90, 0]) rotate(30) cylinder(d = nut5, h = 4.5, $fn = 6);
+    }
+    for (x = [saddle_x0 + 15, foot_rear - 25], s = [-1, 1])                         // zip tie / strap slots round the body
+      translate([x, s * (servo_sq / 2 + 1.4) - 1.5, saddle_top - 6]) cube([16, 3, 7]);
+    for (x = [bracket_front + 14, foot_rear - 40], s = [-1, 1])                     // 20 mm guide slots (slide back to load)
+      hull() for (dx = [0, 20]) translate([x + dx, s * (wing - 5), -1]) cylinder(d = m5, h = foot_t + 2);
+    translate([bracket_front - 0.01, -10 - fit, -0.01]) cube([10 + fit, 20 + 2 * fit, 4 + fit]);   // groove for the base tab
+  }
+}
+
+module bracket_stop() {   // screwed to the platform behind the bracket; its front face leans back by wedge_a
+  h = 32;
+  difference() {
+    translate([0, 25, 0]) rotate([90, 0, 0]) linear_extrude(50)
+      polygon([[stop_x, 0], [stop_x + 16, 0], [stop_x + 16, h], [stop_x + h * tan(wedge_a), h]]);
+    for (y = [-17, 17]) translate([stop_x + 9, y, -1]) {
+      cylinder(d = m5, h = h + 2);
+      translate([0, 0, 9]) cylinder(d = 10, h = h);
+    }
+  }
+}
+
+module lock_wedge() {     // drops in between the bracket heel and the stop; push it down to press the motor in
+  h = 44;  t0 = wedge_gap + wedge_pre;
+  difference() {
+    translate([0, 20, wedge_raise]) rotate([90, 0, 0]) linear_extrude(40)
+      polygon([[foot_rear, 0], [foot_rear + t0, 0], [foot_rear + t0 + h * tan(wedge_a), h], [foot_rear, h]]);
+    translate([foot_rear - 1, 0, wedge_raise + h - 6]) rotate([0, 90, 0]) cylinder(d = 7, h = 20);   // finger / string hole
+  }
+}
+
+module centre_base() {   // sits under the cube: D motor tower, the 4 post sockets, the 4 end-stop tabs
+  difference() {
+    union() {
+      translate([-base_half, -base_half, 0]) cube([2 * base_half, 2 * base_half, base_t]);
+      for (a = [0:90:270]) rotate(a) translate([base_half - 0.01, -10, 0]) cube([10, 20, 4]);
+      for (sx = [-1, 1], sy = [-1, 1]) translate([sx * post_xy - boss_w / 2, sy * post_xy - boss_w / 2, 0])
+        cube([boss_w, boss_w, base_t + socket_base]);
+      translate([-tower_w / 2, -tower_w / 2, 0]) cube([tower_w, tower_w, tower_top]);
+    }
+    translate([-tower_in / 2, -tower_in / 2, base_t]) cube([tower_in, tower_in, nema_roof_z - base_t]);
+    for (a = [0, 180]) rotate(a) translate([tower_w / 2 - 5, -14, base_t + 8]) cube([10, 28, 34]);   // air / access windows
+    translate([0, 0, nema_roof_z - 1]) cylinder(d = nema_boss_d + 0.6, h = tower_roof + 2);
+    for (x = [-1, 1], y = [-1, 1]) translate([x * nema_holes / 2, y * nema_holes / 2, nema_roof_z - 1]) {
+      cylinder(d = m3, h = tower_roof + 2);
+      translate([0, 0, tower_roof - 2]) cylinder(d = 6.2, h = 4);   // M3 x 8 head
+    }
+    translate([0, 0, -1]) cylinder(d = 16, h = base_t + 2);         // NEMA cable down through the platform
+    for (sx = [-1, 1], sy = [-1, 1]) translate([sx * post_xy, sy * post_xy, 0]) {
+      translate([-(post_w + fit) / 2, -(post_w + fit) / 2, base_t]) cube([post_w + fit, post_w + fit, socket_base + 1]);
+      translate([0, 0, -1]) cylinder(d = m5, h = base_t + 2);
+      translate([0, 0, -0.01]) rotate(30) cylinder(d = nut5, h = 4.5, $fn = 6);
+    }
+    for (sx = [-1, 1], sy = [-1, 1]) translate([sx * 52, sy * 16, -1]) {   // screws into the platform
+      cylinder(d = m5, h = base_t + 2);
+      translate([0, 0, base_t - 2.5]) cylinder(d1 = m5, d2 = 10.5, h = 3.6);
+    }
+  }
+}
+
+module u_post() {   // standing at the origin, z = 0 .. post_len
+  difference() {
+    translate([-post_w / 2, -post_w / 2, 0]) cube([post_w, post_w, post_len]);
+    translate([0, 0, -1]) cylinder(d = m5, h = post_len + 2);
+  }
+}
+
+module u_plate() {   // holds the U servo shaft-down; can be lifted 12 mm on the posts to load the cube
+  difference() {
+    union() {
+      translate([-u_half, -u_half, u_plate_z]) cube([2 * u_half, 2 * u_half, plate_t]);
+      for (sx = [-1, 1], sy = [-1, 1]) translate([sx * post_xy - boss_w / 2, sy * post_xy - boss_w / 2, u_plate_z - socket_top])
+        cube([boss_w, boss_w, socket_top + 0.01]);
+    }
+    translate([0, 0, u_plate_z - 1]) cylinder(d = spigot_d + 0.4, h = plate_t + 2);
+    for (a = [45:90:315]) translate([servo_pcd / 2 * cos(a), servo_pcd / 2 * sin(a), 0]) {
+      translate([0, 0, u_plate_z - 1]) cylinder(d = m5, h = plate_t + 2);
+      translate([0, 0, u_plate_z - 0.01]) rotate(30) cylinder(d = nut5, h = 4.5, $fn = 6);
+    }
+    for (sx = [-1, 1], sy = [-1, 1]) translate([sx * post_xy, sy * post_xy, 0]) {
+      translate([-(post_w + fit) / 2, -(post_w + fit) / 2, u_plate_z - socket_top - 1]) cube([post_w + fit, post_w + fit, socket_top + 1]);
+      translate([0, 0, u_plate_z - 1]) cylinder(d = m5, h = plate_t + 2);
+    }
+  }
+}
+
+// ---------- control console: LCD 1602 + joystick on a panel tilted towards the user ----------
+// Local frame: x across, y from the front edge (0) to the back, z up. Bottom open for the wires; stick it down with foam tape.
+module on_panel(u, v) translate([u, v * cos(con_tilt), con_h0 + v * sin(con_tilt)]) rotate([con_tilt, 0, 0]) children();
+
+module control_console() {
+  prof = [[0, 0], [con_run, 0], [con_run, con_top], [0, con_h0]];
+  difference() {
+    union() {
+      difference() {
+        rotate([90, 0, 90]) linear_extrude(con_w) polygon(prof);
+        translate([con_t, 0, -1]) rotate([90, 0, 90]) linear_extrude(con_w - 2 * con_t) offset(delta = -con_t)
+          polygon([[0, -10], [con_run, -10], [con_run, con_top], [0, con_h0]]);
+      }
+      for (p = [[con_w / 2 - lcd_holes[0] / 2, lcd_v - lcd_holes[1] / 2], [con_w / 2 + lcd_holes[0] / 2, lcd_v - lcd_holes[1] / 2],
+                [con_w / 2 - lcd_holes[0] / 2, lcd_v + lcd_holes[1] / 2], [con_w / 2 + lcd_holes[0] / 2, lcd_v + lcd_holes[1] / 2]])
+        on_panel(p[0], p[1]) translate([0, 0, -con_t - lcd_standoff]) cylinder(d = 6, h = lcd_standoff + 0.01);
+      for (sx = [-1, 1], sy = [-1, 1]) on_panel(con_w / 2 + sx * joy_holes[0] / 2, joy_v + sy * joy_holes[1] / 2)
+        translate([0, 0, -con_t - joy_standoff]) cylinder(d = 6, h = joy_standoff + 0.01);
+    }
+    on_panel(con_w / 2, lcd_v) cube([lcd_bezel[0] + fit, lcd_bezel[1] + fit, 20], center = true);
+    on_panel(con_w / 2, joy_v) cylinder(d = joy_hole_d, h = 20, center = true);
+    for (sx = [-1, 1], sy = [-1, 1]) {
+      on_panel(con_w / 2 + sx * lcd_holes[0] / 2, lcd_v + sy * lcd_holes[1] / 2) translate([0, 0, -20]) cylinder(d = 2.6, h = 19);
+      on_panel(con_w / 2 + sx * joy_holes[0] / 2, joy_v + sy * joy_holes[1] / 2) translate([0, 0, -20]) cylinder(d = 2.6, h = 19);
+    }
+    translate([con_w / 2 - 20, con_run - con_t - 1, -1]) cube([40, con_t + 2, 16]);   // cable exit at the back
+  }
+}
+
+module drive_spacer() {   // one between every two drives (and at both ends): keeps them upright and 10 mm apart
+  difference() {
+    translate([-spacer_t / 2, 0, 0]) cube([spacer_t, drive_d, 30]);
+    for (y = [25, drive_d - 25]) translate([0, y, -1]) { cylinder(d = 4.5, h = 32); translate([0, 0, 25]) cylinder(d = 8.5, h = 8); }
+  }
+}
+
+// ---------- placement ----------
+// +Z of the child goes out of face i (U D R B L F); side motors are yawed so their cable connectors face up
+module face(i) {
+  translate([0, 0, Hc])
+    if (i == 0) children();
+    else if (i == 1) rotate([180, 0, 0]) children();
+    else rotate([0, 0, 90 * (i - 2)]) rotate([0, 90, 0]) children();
+}
+module v_servo()      translate([0, 0, servo_face]) servo();
+module v_nema()       translate([0, 0, nema_face]) nema();
+module v_drive()      servo_drive();
+module v_attachment() translate([0, 0, att_outer]) rotate([-90, 0, 0]) attachment_raw();
+module v_posts()      for (sx = [-1, 1], sy = [-1, 1]) translate([sx * post_xy, sy * post_xy, base_t]) u_post();
+module v_console()    translate([console_xy[0], console_xy[1], 0]) control_console();
+module v_spacers()    for (k = [0:5]) translate([drive_x0 - pitch / 2 + k * pitch, drive_y0, 0]) drive_spacer();
+
+module boxes() {   // bought parts as plain boxes (the viewer draws these in more detail)
+  color("BurlyWood") translate([plat[0], plat[2], -18]) cube([plat[1] - plat[0], plat[3] - plat[2], 18]);
+  color("SlateGray") translate([conv[0], conv[1], 0]) cube([conv[2], conv[3], conv[4]]);
+  color("DarkSlateGray") for (k = [0:4]) translate([drive_x0 + k * pitch - 20, drive_y0, 0]) cube([40, drive_d, drive_h]);
+  color("Gainsboro") translate([jbox[0], jbox[1], 0]) cube([jbox[2], jbox[2], jbox[3]]);
+  color("Black") translate([tb6600[0], tb6600[1], 0]) cube([tb6600[2], tb6600[3], tb6600[4]]);
+  color("White") translate([bboard[0], bboard[1], 0]) cube([bboard[2], bboard[3], 10]);
+}
+
+module assembly() {
+  color("White", 0.6) translate([0, 0, Hc]) cube(cube_size, center = true);
+  for (i = [0:5]) face(i) {
+    if (i == 1) { v_attachment(); v_nema(); } else { color("SteelBlue") v_drive(); v_servo(); }
+  }
+  color("Orange") {
+    for (a = [0:90:270]) rotate(a) { servo_bracket(); bracket_stop(); lock_wedge(); }
+    centre_base();
+    v_posts();
+    u_plate();
+    v_console();
+    v_spacers();
+  }
+  boxes();
+}
+
+if (part == "assembly") assembly();
+else if (part == "servo_drive") translate([0, 0, drive_end]) rotate([180, 0, 0]) servo_drive();          // motor end down
+else if (part == "servo_bracket") translate([0, 0, -bracket_front]) rotate([0, -90, 0]) servo_bracket();  // plate face down
+else if (part == "bracket_stop") translate([0, 0, 25]) rotate([90, 0, 0]) translate([-stop_x, 0, 0]) bracket_stop();   // on its side
+else if (part == "lock_wedge") translate([0, 0, 20]) rotate([90, 0, 0]) translate([-foot_rear, 0, -wedge_raise]) lock_wedge();
+else if (part == "centre_base") centre_base();
+else if (part == "u_post") translate([0, 0, post_w / 2]) rotate([90, 0, 0]) u_post();                    // lying on its side
+else if (part == "u_plate") translate([0, 0, u_plate_z + plate_t]) rotate([180, 0, 0]) u_plate();        // top face down
+else if (part == "control_console") rotate([180 - con_tilt, 0, 0]) translate([0, 0, -con_h0]) control_console(); // panel face down
+else if (part == "drive_spacer") translate([0, 0, spacer_t / 2]) rotate([0, 90, 0]) drive_spacer();       // on its side
+else if (part == "cube_attachment") translate([0, 0, att_len]) rotate([-90, 0, 0]) attachment_raw();      // cube end down
+else if (part == "v_servo") v_servo();
+else if (part == "v_nema") v_nema();
+else if (part == "v_drive") v_drive();
+else if (part == "v_attachment") v_attachment();
+else if (part == "v_bracket") servo_bracket();
+else if (part == "v_stop") bracket_stop();
+else if (part == "v_wedge") lock_wedge();
+else if (part == "v_base") centre_base();
+else if (part == "v_posts") v_posts();
+else if (part == "v_plate") u_plate();
+else if (part == "v_console") v_console();
+else if (part == "v_spacers") v_spacers();
+else if (part == "info") echo(str("{",
+  "\"Hc\":", Hc, ",\"cube\":", cube_size, ",\"half\":", half, ",\"att_outer\":", att_outer, ",\"hole_bottom\":", hole_bottom,
+  ",\"neck_d\":", neck_d, ",\"neck_end\":", neck_end, ",\"drive_od\":", drive_od, ",\"drive_end\":", drive_end,
+  ",\"shaft_end\":", shaft_end, ",\"drive_bite\":", drive_bite, ",\"wall_end\":", wall_end, ",\"wall_t\":", wall_t,
+  ",\"servo_face\":", servo_face, ",\"servo_sq\":", servo_sq, ",\"servo_len\":", servo_len, ",\"spigot_h\":", spigot_h, ",\"spigot_d\":", spigot_d,
+  ",\"shaft_l\":", shaft_l, ",\"key_top\":", key_top, ",\"shaft_tap\":", shaft_tap,
+  ",\"nema_face\":", nema_face, ",\"nema_sq\":", nema_sq, ",\"nema_len\":", nema_len,
+  ",\"bracket_front\":", bracket_front, ",\"plate_t\":", plate_t, ",\"bracket_w\":", bracket_w, ",\"side_t\":", side_t, ",\"wing\":", wing,
+  ",\"foot_len\":", foot_len, ",\"foot_rear\":", foot_rear, ",\"bracket_h\":", Hc + 35, ",\"saddle_top\":", saddle_top, ",\"saddle_x0\":", saddle_x0,
+  ",\"stop_x\":", stop_x, ",\"wedge_gap\":", wedge_gap, ",\"wedge_raise\":", wedge_raise,
+  ",\"base_t\":", base_t, ",\"base_half\":", base_half, ",\"tower_w\":", tower_w, ",\"tower_top\":", tower_top,
+  ",\"post_xy\":", post_xy, ",\"post_w\":", post_w, ",\"post_len\":", post_len, ",\"u_plate_z\":", u_plate_z, ",\"u_half\":", u_half,
+  ",\"boss_w\":", boss_w, ",\"socket_top\":", socket_top, ",\"lift\":", lift,
+  ",\"plat\":", plat, ",\"conv\":", conv, ",\"drive_x0\":", drive_x0, ",\"drive_y0\":", drive_y0, ",\"pitch\":", pitch,
+  ",\"drive_d\":", drive_d, ",\"drive_h\":", drive_h, ",\"jbox\":", jbox, ",\"tb6600\":", tb6600, ",\"bboard\":", bboard,
+  ",\"console_xy\":", console_xy, ",\"con_w\":", con_w, ",\"con_run\":", con_run, ",\"con_top\":", con_top, ",\"con_h0\":", con_h0,
+  ",\"con_tilt\":", con_tilt, ",\"lcd_v\":", lcd_v, ",\"joy_v\":", joy_v, "}"));

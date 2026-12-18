@@ -35,7 +35,7 @@ static const uint16_t LOW_BATTERY_MV = 3600;   // US1881 is only rated down to 3
 
 BLECharacteristic *moveChar = nullptr;
 volatile bool bleConnected = false;
-String pendingCommand;
+char pendingCommand[16] = "";                 // written by the BLE task, read by loop(); no heap use inside the lock
 portMUX_TYPE cmdMux = portMUX_INITIALIZER_UNLOCKED;
 std::deque<String> outbox;
 uint32_t seqNo = 0;
@@ -53,7 +53,8 @@ class CmdCB : public BLECharacteristicCallbacks {
     String s = String(c->getValue().c_str());
     s.trim();
     portENTER_CRITICAL(&cmdMux);
-    pendingCommand = s;
+    strncpy(pendingCommand, s.c_str(), sizeof(pendingCommand) - 1);
+    pendingCommand[sizeof(pendingCommand) - 1] = 0;
     portEXIT_CRITICAL(&cmdMux);
   }
 };
@@ -103,9 +104,9 @@ uint8_t readCode(uint32_t pins, int f) {
   return a * 2 + b;
 }
 
-void processEdge(const Edge &e) {
+void processEdge(uint32_t pins, uint32_t ms) {
   for (int f = 0; f < 6; f++) {
-    uint8_t code = readCode(e.pins, f);
+    uint8_t code = readCode(pins, f);
     Face &fc = faces[f];
     if (code == fc.code) continue;
     uint8_t d = (ORDER_INDEX[code] - ORDER_INDEX[fc.code] + 4) % 4;
@@ -113,7 +114,7 @@ void processEdge(const Edge &e) {
     else if (d == 3) fc.steps--;
     else fc.unsure = true;                     // both sensors changed at once: a state was skipped
     fc.code = code;
-    fc.lastChange = e.ms;
+    fc.lastChange = ms;
   }
 }
 
@@ -220,9 +221,9 @@ void loop() {
   uint32_t now = millis();
 
   while (ringTail != ringHead) {
-    Edge e = {ring[ringTail].pins, ring[ringTail].ms};
+    uint32_t pins = ring[ringTail].pins, ms = ring[ringTail].ms;
     ringTail = (ringTail + 1) % RING;
-    processEdge(e);
+    processEdge(pins, ms);
   }
   if (ringOverflow) {                        // edges were lost, so every face is unknown until it rests
     ringOverflow = false;
@@ -230,12 +231,12 @@ void loop() {
   }
   checkFaces(now);
 
-  String cmd;
+  char cmd[sizeof(pendingCommand)];
   portENTER_CRITICAL(&cmdMux);
-  cmd = pendingCommand;
-  pendingCommand = "";
+  memcpy(cmd, pendingCommand, sizeof(cmd));
+  pendingCommand[0] = 0;
   portEXIT_CRITICAL(&cmdMux);
-  if (cmd.length()) handleCommand(cmd);
+  if (cmd[0]) handleCommand(String(cmd));
 
   static uint32_t lastStatus = 0;
   if (now - lastStatus >= STATUS_PERIOD_MS) {

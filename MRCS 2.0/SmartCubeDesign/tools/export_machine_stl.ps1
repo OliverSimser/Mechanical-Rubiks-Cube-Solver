@@ -25,10 +25,10 @@ if ($line) {
 Remove-Item $echo -ErrorAction SilentlyContinue
 
 $jobs = @(
-  @("print", "servo_drive"), @("print", "servo_bracket"), @("print", "bracket_stop"), @("print", "lock_wedge"),
+  @("print", "fit_test"), @("print", "servo_drive"), @("print", "servo_bracket"), @("print", "bracket_stop"), @("print", "lock_wedge"),
   @("print", "centre_base"), @("print", "u_post"), @("print", "u_plate"), @("print", "control_console"),
   @("print", "drive_spacer"), @("print", "cube_attachment"),
-  @("view", "v_servo"), @("view", "v_nema"), @("view", "v_drive"), @("view", "v_attachment"),
+  @("view", "v_servo"), @("view", "v_nema"), @("view", "v_drive"), @("view", "v_drive_cut"), @("view", "v_attachment"),
   @("view", "v_bracket"), @("view", "v_stop"), @("view", "v_wedge"), @("view", "v_base"), @("view", "v_posts"),
   @("view", "v_plate"), @("view", "v_console"), @("view", "v_spacers")
 )
@@ -39,5 +39,11 @@ foreach ($j in $jobs) {
   Run-Scad $out $j[1]
   $ok = (Test-Path $out) -and ((Get-Item $out).Length -gt 1000)
   "{0,-6} {1,-16} {2,6:N0} s  {3}" -f $j[0], $j[1], ((Get-Date) - $t0).TotalSeconds, $(if ($ok) { "OK" } else { "FAILED" }) | Out-File -Append $log
+}
+# the other two shaft fits (fit_test tells you which one to print)
+foreach ($n in 1, 3) {
+  $out = Join-Path $outDir "print\servo_drive_fit$n.stl"
+  Start-Process -FilePath $scad -ArgumentList @("-o", "`"$out`"", "-D", "part=\`"servo_drive\`"", "-D", "drive_fit=$n", "`"$model`"") `
+    -NoNewWindow -Wait -RedirectStandardError (Join-Path $outDir "last_openscad.txt")
 }
 "done $(Get-Date)" | Out-File -Append $log

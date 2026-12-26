@@ -1,6 +1,6 @@
 // MRCS 2.0 machine: 3D-printed motor mounts plus models of the bought parts, all positioned from the cube centre.
 // Units mm. World: platform top is z = 0, cube centre at (0, 0, Hc). R = +X, L = -X, B = +Y, F = -Y, U = +Z, D = -Z.
-// Print parts:  servo_drive (x5)  cube_attachment (x1, D)  servo_bracket (x4)  bracket_stop (x4)  lock_wedge (x4)
+// Print parts:  fit_test (x1, print first)  servo_drive (x5)  cube_attachment (x1, D)  servo_bracket (x4)  bracket_stop (x4)  lock_wedge (x4)
 //               centre_base (x1)  u_post (x4)  u_plate (x1)  control_console (x1)  drive_spacer (x6)
 // View parts:   v_servo v_nema v_drive v_attachment  (face frame: +Z = out of the face, cube centre at 0)
 //               v_bracket v_stop v_wedge (R side, world z)  v_base v_posts v_plate v_console v_spacers (world)
@@ -29,14 +29,20 @@ att_step = 10.5;    // shaft end to the 16.2 mm block that sits in the cube cent
 att_hole = 10.5;    // depth of the 5 mm D hole
 
 // ---------- servo_drive: printed straight onto the servo shaft + key (no coupling, no metal shaft) ----------
-bore_fit = 0.1;     // extra diameter on the 14 mm bore; print the test and adjust
-key_fit = 0.2;      // extra width on the 5 mm keyway
+// Fits: [bore diameter, keyway width, keyway top measured from the shaft axis]. Print fit_test first: 1, 2 or 3 dots.
+// Measured shaft: 13.95 mm, 15.9 over the key, key 4.98 wide = the drawing's 14 / 16 / 5.  1 = tight   2 = normal   3 = loose
+drive_fits = [[14.1, 5.1, 9.1], [14.2, 5.2, 9.2], [14.4, 5.4, 9.3]];
+drive_fit = 2;
+mouth = 1;          // 45 deg lead-in at the motor end (also clears the squashed first layer)
+skin = 0.4;         // print only: closes the M5 hole so the bore ceiling can bridge; push it out afterwards
 drive_bite = 26;    // length of servo shaft inside the part
-neck_d = 16;        // stays inside the middle slice (+-9.25) where the neighbouring layers sweep past
+blk_l = 9;  blk_hole_l = 7.5;   // cube end, copied from cube_attachment.stl: 16.18 block 9 long, 9 mm hole 7.5 deep
+blk_flat = 8.82;                // length of each flat side of the block (its corners are cut off)
+neck_d = 16.18;     // square, same width as the cube block; stays inside the middle slice (+-9.25) where the neighbouring layers sweep past
 neck_end = 41;      // past the sweep's reach (half the face diagonal, 39.25); wider from here
 drive_od = 30;
-wall_end = 41;      // underside of the M5 x 12 screw head (the head sits in the 9 mm bore)
-wall_t = 3;
+wall_end = 32;      // underside of the M5 x 20 screw head; its 5 mm head ends where the old part's 7.5 mm deep hole ended
+wall_t = 12;        // solid plastic between the screw head and the shaft tip
 
 // ---------- printed frame ----------
 base_t = 8;  plate_t = 10;  bracket_w = 78;  wing = 50;  foot_len = 92;  foot_t = 8;  side_t = 6;
@@ -126,20 +132,50 @@ module attachment_raw() { import("cube_attachment.stl"); }   // its axis is +Y, 
 
 // ---------- printed parts ----------
 // One piece from the servo shaft into the cube centre (face frame). The cube end copies your attachment's block.
-module servo_drive() {
+// the servo shaft + key as a hole, from z = 0 (shaft tip) to z = h (open end, with a lead-in)
+module shaft_hole(f, h) {
+  module outline(o) {
+    circle(d = f[0] + 2 * o);
+    translate([-f[1] / 2 - o, 0]) square([f[1] + 2 * o, f[2] + o]);
+  }
+  linear_extrude(h + 1) outline(0);
+  // lead-in: starts just inside the hole so no faces coincide
+  translate([0, 0, h - mouth - 0.05]) cylinder(d1 = f[0] - 0.1, d2 = f[0] + 2 * mouth + 2, h = mouth + 1.05);
+  hull() {
+    translate([-f[1] / 2 + 0.05, 1, h - mouth - 0.05]) cube([f[1] - 0.1, f[2] - 1.05, 0.01]);
+    translate([-f[1] / 2 - mouth - 1, 1, h + 0.99]) cube([f[1] + 2 * mouth + 2, f[2] + mouth, 0.01]);
+  }
+}
+
+// Three short rings with the three fits, marked with 1, 2 and 3 dots. Lead-in side down, like servo_drive.
+module fit_test() {
+  for (i = [0:2]) translate([i * 32, 0, 0]) difference() {
+    cylinder(d = 28, h = 8);
+    translate([0, 0, 8]) rotate([180, 0, 0]) translate([0, 0, -0.01]) shaft_hole(drive_fits[i], 8.01);
+    for (k = [0:i]) rotate((k - i / 2) * 22) translate([0, 10.8, 7.2]) cylinder(d = 2, h = 2);
+  }
+}
+
+// outline of your attachment's block: a 16.18 mm square with flat-cut corners
+module cube_block() {
+  a = 8.09;  b = blk_flat / 2;
+  polygon([[a, -b], [a, b], [b, a], [-b, a], [-a, b], [-a, -b], [-b, -a], [b, -a]]);
+}
+
+module servo_drive(print = false) {
   difference() {
     union() {
-      translate([0, 0, half - 8.5]) intersection() {
-        translate([-8.09, -8.09, 0]) cube([16.18, 16.18, 8.51]);
-        cylinder(d = 18.43, h = 8.51);
+      translate([0, 0, half - 8.5]) linear_extrude(blk_l) cube_block();
+      // solid square neck: as wide as the turning layers allow, corners filled out just past the cube block
+      intersection() {
+        translate([-neck_d / 2, -neck_d / 2, half - 9.5 + blk_l]) cube([neck_d, neck_d, neck_end - (half - 9.5 + blk_l) + 0.5]);
+        translate([0, 0, half - 9.5 + blk_l]) linear_extrude(20, scale = 3) scale(1 / 1.1) cube_block();   // reaches full block size at blk_l
       }
-      translate([0, 0, half]) cylinder(d = neck_d, h = neck_end - half + 0.01);
       translate([0, 0, neck_end]) cylinder(d = drive_od, h = drive_end - neck_end);
     }
-    translate([0, 0, half - 9.5]) cylinder(d = 9, h = wall_end - half + 9.5);      // cube screw head + M5 x 12 head
-    translate([0, 0, wall_end - 1]) cylinder(d = m5, h = wall_t + 2);
-    translate([0, 0, shaft_end]) cylinder(d = shaft_d + bore_fit, h = drive_bite + 1);
-    translate([-(key_w + key_fit) / 2, 0, shaft_end]) cube([key_w + key_fit, key_top - shaft_d / 2 + 0.2, drive_bite + 1]);
+    translate([0, 0, half - 9.5]) cylinder(d = 9, h = wall_end - half + 9.5);      // cube screw head, then the M5 x 20 head
+    translate([0, 0, wall_end - 1]) cylinder(d = m5, h = 1 + wall_t + (print ? -skin : 0.01));
+    translate([0, 0, shaft_end]) shaft_hole(drive_fits[drive_fit - 1], drive_bite);
     // clamp: 1.5 mm slit opposite the key, closed by an M3 x 12 screw + nut
     translate([-0.75, -drive_od / 2 - 1, shaft_end + 6]) cube([1.5, drive_od / 2 + 1 - (shaft_d / 2 - 0.5), drive_bite]);
     translate([0, -11, drive_end - 7]) rotate([0, 90, 0]) {
@@ -329,7 +365,8 @@ module assembly() {
 }
 
 if (part == "assembly") assembly();
-else if (part == "servo_drive") translate([0, 0, drive_end]) rotate([180, 0, 0]) servo_drive();          // motor end down
+else if (part == "servo_drive") translate([0, 0, drive_end]) rotate([180, 0, 0]) servo_drive(true);      // motor end down
+else if (part == "fit_test") fit_test();
 else if (part == "servo_bracket") translate([0, 0, -bracket_front]) rotate([0, -90, 0]) servo_bracket();  // plate face down
 else if (part == "bracket_stop") translate([0, 0, 25]) rotate([90, 0, 0]) translate([-stop_x, 0, 0]) bracket_stop();   // on its side
 else if (part == "lock_wedge") translate([0, 0, 20]) rotate([90, 0, 0]) translate([-foot_rear, 0, -wedge_raise]) lock_wedge();
@@ -342,6 +379,7 @@ else if (part == "cube_attachment") translate([0, 0, att_len]) rotate([-90, 0, 0
 else if (part == "v_servo") v_servo();
 else if (part == "v_nema") v_nema();
 else if (part == "v_drive") v_drive();
+else if (part == "v_drive_cut") difference() { v_drive(); translate([0, -50, 0]) cube([50, 100, 200]); }   // cut open for the viewer
 else if (part == "v_attachment") v_attachment();
 else if (part == "v_bracket") servo_bracket();
 else if (part == "v_stop") bracket_stop();
@@ -354,8 +392,9 @@ else if (part == "v_spacers") v_spacers();
 else if (part == "info") echo(str("{",
   "\"Hc\":", Hc, ",\"cube\":", cube_size, ",\"half\":", half, ",\"att_outer\":", att_outer, ",\"hole_bottom\":", hole_bottom,
   ",\"neck_d\":", neck_d, ",\"neck_end\":", neck_end, ",\"drive_od\":", drive_od, ",\"drive_end\":", drive_end,
-  ",\"shaft_end\":", shaft_end, ",\"drive_bite\":", drive_bite, ",\"wall_end\":", wall_end, ",\"wall_t\":", wall_t,
+  ",\"shaft_end\":", shaft_end, ",\"drive_bite\":", drive_bite, ",\"wall_end\":", wall_end, ",\"wall_t\":", wall_t, ",\"blk_l\":", blk_l, ",\"blk_hole_l\":", blk_hole_l,
   ",\"servo_face\":", servo_face, ",\"servo_sq\":", servo_sq, ",\"servo_len\":", servo_len, ",\"spigot_h\":", spigot_h, ",\"spigot_d\":", spigot_d,
+  ",\"shaft_d\":", shaft_d, ",\"key_w\":", key_w, ",\"drive_fits\":", drive_fits, ",\"drive_fit\":", drive_fit,
   ",\"shaft_l\":", shaft_l, ",\"key_top\":", key_top, ",\"shaft_tap\":", shaft_tap,
   ",\"nema_face\":", nema_face, ",\"nema_sq\":", nema_sq, ",\"nema_len\":", nema_len,
   ",\"bracket_front\":", bracket_front, ",\"plate_t\":", plate_t, ",\"bracket_w\":", bracket_w, ",\"side_t\":", side_t, ",\"wing\":", wing,

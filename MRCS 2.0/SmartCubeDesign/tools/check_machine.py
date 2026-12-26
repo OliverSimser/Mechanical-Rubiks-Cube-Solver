@@ -111,8 +111,13 @@ print(f"   platform: {pl[1] - pl[0]} x {pl[3] - pl[2]} mm")
 print("3. Shaft engagement and loading the cube")
 block = 8.5   # depth of the 16.2 mm block inside the cube centre
 check("servo shaft inside servo_drive", J["drive_bite"], 20)
-check("M5 x 12 screw thread in the shaft (12 - wall)", 12 - J["wall_t"], 7)
-check("M5 x 12 screw shorter than the shaft thread (10 deep)", (12 - J["wall_t"]) - J["shaft_tap"], 0, less=True)
+bore, slot, top = J["drive_fits"][J["drive_fit"] - 1]
+check("servo_drive bore over the shaft", bore - J["shaft_d"], 0.1)
+check("servo_drive slot over the key (width)", slot - J["key_w"], 0.1)
+check("servo_drive slot over the key (height)", top - (J["key_top"] - J["shaft_d"] / 2), 0.1)
+check("M5 x 20 screw thread in the shaft (20 - wall)", 20 - J["wall_t"], 7)
+check("room above the M5 head for the cube's own screw (old part: 7.5)", J["wall_end"] - 5 - (half - block), J["blk_hole_l"])
+check("M5 x 20 screw shorter than the shaft thread (10 deep)", (20 - J["wall_t"]) - J["shaft_tap"], 0, less=True)
 check("NEMA shaft into the D attachment", J["att_outer"] - J["hole_bottom"], 8)
 check("bracket slides back (wedge gap) past the cube block", J["wedge_gap"] - block, 2)
 check("guide slots (20 mm) allow the full slide", 20 - J["wedge_gap"], 2)
@@ -120,13 +125,15 @@ check("U plate lift frees the U part from the cube", J["lift"] - block, 2)
 check("posts still in the U plate sockets when lifted", J["socket_top"] - J["lift"], 6)
 
 print("4. Strength")
+# Square neck in torsion, reduced for the 9 mm screw-head hole (a finite-difference solution gives 5.3-5.6 MPa at 4.45 N·m).
+a = J["neck_d"]
+neck_Z = 0.208 * a ** 3 * (1 - (9 / a) ** 4)      # mm3
 for T, what in ((4.45, "peak torque 4.45 N·m"), (2.0, "torque limit 2 N·m")):
     key_p = T / ((7 + 1) / 1000) / (2 * 20)                    # N/mm2: key 2 mm above the shaft, ~20 mm long
-    Zp = math.pi * (J["neck_d"] ** 4 - 9 ** 4) / (16 * J["neck_d"])
-    tau = T * 1000 / Zp
+    tau = T * 1000 / neck_Z
     print(f"   {what}: key pressure on the plastic {key_p:4.1f} MPa, neck shear {tau:4.1f} MPa (PAHT-CF ~60+, PETG ~40)")
 check("servo_drive key pressure at peak torque", 4.45 / 0.008 / 40, 20, "MPa", less=True)
-check("servo_drive neck shear at peak torque", 4450 / (math.pi * (J["neck_d"] ** 4 - 9 ** 4) / (16 * J["neck_d"])), 12, "MPa", less=True)
+check("servo_drive neck shear at peak torque", 4450 / neck_Z, 12, "MPa", less=True)
 r = J["post_xy"] * math.sqrt(2) / 1000                       # m, post distance from the axis
 L = J["post_len"] / 1000
 w = J["post_w"] / 1000
@@ -143,7 +150,7 @@ check("U servo weight per post (1.3 kg assumed)", 1.3 * 9.81 / 4, 50, "N", less=
 check("servo flange bolt shear at peak torque (4 x M5 on Ø70)", 4.45 / (4 * 0.035), 500, "N", less=True)
 
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
-for name in ("servo_drive", "cube_attachment", "servo_bracket", "bracket_stop", "lock_wedge", "centre_base",
+for name in ("fit_test", "servo_drive", "servo_drive_fit1", "servo_drive_fit3", "cube_attachment", "servo_bracket", "bracket_stop", "lock_wedge", "centre_base",
              "u_post", "u_plate", "control_console", "drive_spacer"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)

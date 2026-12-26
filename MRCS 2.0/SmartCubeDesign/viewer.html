@@ -31,13 +31,14 @@
 </head>
 <body>
 <div id="view"></div>
-<nav id="tabs"><a id="tab-cube" href="#cube">Smart cube</a><a id="tab-machine" href="#machine">MRCS 2.0 machine</a></nav>
+<nav id="tabs"><a id="tab-cube" href="#cube">Smart cube</a><a id="tab-machine" href="#machine">MRCS 2.0 machine</a><a id="tab-attach" href="#attach">Motor attachment</a></nav>
 <div id="panel"></div>
 <div id="msg"></div>
 
 <script type="module">
-// Each tab is its own module; the hash picks which one (#machine or the smart cube).
-const tab = location.hash === "#machine" ? "machine" : "cube";
+// Each tab is its own module; the hash picks which one (#machine, #attach or the smart cube).
+const VIEWS = { "#machine": "machine", "#attach": "attach" };
+const tab = VIEWS[location.hash] || "cube";
 document.getElementById("tab-" + tab).classList.add("on");
 addEventListener("hashchange", () => location.reload());
 if (location.protocol === "file:") {
@@ -46,7 +47,7 @@ if (location.protocol === "file:") {
   msg.innerHTML = "Browsers block loading the STL files from a file:// page. In this folder run " +
     "<code>python -m http.server 8000</code>, then open <code>http://localhost:8000/viewer.html</code>.";
 } else {
-  import(tab === "machine" ? "./machine_view.js" : "./cube_view.js");
+  import(`./${tab}_view.js`);
 }
 </script>
 </body>

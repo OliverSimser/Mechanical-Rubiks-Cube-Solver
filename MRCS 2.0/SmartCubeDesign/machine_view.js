@@ -81,11 +81,11 @@ $("notes").innerHTML = `
 <ul>
 <li><b>Good idea here:</b> the shaft is 14 mm with a 5 mm key. At the 4.45 N·m peak the key presses the plastic at about 14 MPa (6 MPa at a
   2 N·m limit) and the neck twists at about 6 MPa. PAHT-CF takes 60+ MPa. The NEMA part failed because it was a thin boss on a 5 mm shaft.
-  Here the wall is 8 mm thick, and the narrow neck (Ø16, needed to clear the turning layers) is hollow and short.</li>
+  Here the wall is 8 mm thick, and the neck is a solid 16.18 mm square (the most that clears the turning layers) except for the screw hole.</li>
 <li><b>Set the drive's torque limit to about 2 N·m.</b> It protects the cube too.</li>
 <li><b>Key:</b> comes fitted to the motor (5 × 5 mm). If you lose one: 5 × 5 × 20 mm parallel key (DIN 6885 A).</li>
-<li><b>Fit:</b> slide it on over the key, put an M5 × 12 socket screw + washer down the cube end into the shaft's M5 thread, tighten the
-  M3 × 12 clamp screw. Bore too tight or loose? Change <code>bore_fit</code> / <code>key_fit</code> in the .scad and re-export.</li>
+<li><b>Fit:</b> slide it on over the key, put an M5 × 20 socket screw (no washer, it does not fit the 9 mm hole) down the cube end into the shaft's M5 thread, tighten the
+  M3 × 12 clamp screw. Print <code>fit_test.stl</code> first to pick the fit: see the <a href="#attach">Motor attachment</a> tab.</li>
 <li><b>Fallback if it wears:</b> a rigid clamp coupling 14 → 8 mm (about Ø25 × 30) + 8 mm shaft. The old "assumed coupling" (Ø26 × 30)
   was that bought part, not the motor shaft. The motor shaft (Ø14 × 30, 5 mm key, M5 × 10 thread) is from the datasheet.</li>
 </ul>
@@ -107,7 +107,7 @@ $("notes").innerHTML = `
 </table>
 <h4>Hardware</h4>
 <ul>
-<li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 12 socket + washers, 5 × M3 × 12 + nuts.</li>
+<li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 20 socket (no washers), 5 × M3 × 12 + nuts.</li>
 <li>Bracket guide slots: 16 × M5 (or #10 wood screws) + washers, snug so they slide. Stops: 8 × #10 × 1" wood screws.</li>
 <li>Posts: 4 × M5 threaded rod, 210 mm, + 8 nuts + washers. Stepper: 4 × M3 × 8. Base, spacers, console: small wood screws / foam tape.</li>
 <li>8 zip ties (strap each side servo to its saddle) + felt pads on the saddles.</li>

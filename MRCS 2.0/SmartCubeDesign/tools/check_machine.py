@@ -74,7 +74,13 @@ check("top plate bosses to side bracket plates (sideways)", J["bracket_front"] -
 check("top plate bosses to the top layer sweep (radius 39.2)", (J["post_xy"] - J["boss_w"] / 2) * math.sqrt(2) - R_sweep, 5)
 check("top plate above the turning layers", J["top_plate_z"] - (Hc + R_sweep), 5)
 check("top plate above the D attachment block", J["top_plate_z"] - (Hc + J["att_outer"]), 5)
-check("side servo body to bracket side walls (zip-tie room)", (J["bracket_w"] / 2 - J["side_t"]) - J["servo_sq"] / 2, 2)
+check("length of the side servo body resting on the block", J["saddle_x1"] - J["saddle_x0"], 25)
+check("weight of the servo sits over the block (centre of its body to the block's end)", J["saddle_x1"] - (J["servo_face"] + (J["servo_len"] - 3) / 2), 5)
+bolt_z = Hc - 35 * math.sqrt(0.5) - 4.25                        # underside of a lower flange bolt head
+check("room under the lower flange bolts, 5 mm behind the flange", bolt_z - (J["saddle_top"] - J["bolt_cut"] + FLANGE_T + 5), 10)
+check("foot screw holes to the block (screwdriver room)", J["foot_hole_y"] - J["block_w"] / 2, 10)
+check("foot screw holes to the edge of the foot", J["wing2"] - J["foot_hole_y"] - 2.75, 5)
+check("wide feet of neighbouring brackets apart", (J["servo_face"] + J["wing2"] - J["wing"] - J["wing2"]) * math.sqrt(2), 15)
 gap = (Hc - J["servo_sq"] / 2) - J["saddle_top"]
 check("saddle under the side servo body (pad gap, min)", gap, 0.2)
 check("saddle under the side servo body (pad gap, max)", gap, 1.0, less=True)
@@ -89,7 +95,7 @@ def rot(b, yaw):
     return (min(xs), max(xs), min(ys), max(ys))
 machine = []
 for yaw in (0, 90, 180, 270):
-    machine += [rot((J["bracket_front"], J["foot_rear"], -J["wing"], J["wing"]), yaw),
+    machine += [rot((J["bracket_front"], J["foot_rear"], -J["wing2"], J["wing2"]), yaw),
                 rot((J["stop_x"], J["stop_x"] + 16, -25, 25), yaw),
                 rot((J["servo_face"], J["servo_face"] + J["servo_len"], -J["servo_sq"] / 2, J["servo_sq"] / 2), yaw)]
 machine.append((-J["base_half"] - 10, J["base_half"] + 10, -J["base_half"] - 10, J["base_half"] + 10))
@@ -128,7 +134,6 @@ check("room above the M5 head for the cube's own screw (old part: 7.5)", J["wall
 check("M5 x 20 screw shorter than the shaft thread (10 deep)", (20 - J["wall_t"]) - J["shaft_tap"], 0, less=True)
 check("NEMA shaft into the D attachment", J["att_outer"] - J["hole_bottom"], 8)
 check("bracket slides back (wedge gap) past the cube block", J["wedge_gap"] - block, 2)
-check("guide slots (20 mm) allow the full slide", 20 - J["wedge_gap"], 2)
 check("top plate lift frees the D attachment from the cube", J["lift"] - block, 2)
 check("posts still in the top plate sockets when lifted", J["socket_top"] - J["lift"], 6)
 

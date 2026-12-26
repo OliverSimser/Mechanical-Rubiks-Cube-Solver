@@ -11,8 +11,8 @@ $fn = 64;
 
 // ---------- measured by you ----------
 cube_size = 55.5;
-servo_sq  = 60.2;      // servo flange width
-servo_len = 91.64;     // spigot face to the back of the servo
+servo_sq  = 60.1;      // servo flange width
+servo_len = 91.5;      // spigot face to the back of the servo
 
 // ---------- A6M60-400H2A1-M17 drawing (StepperOnline) ----------
 servo_pcd = 70;  servo_hole = 5.5;  spigot_d = 50;  spigot_h = 3;  flange_t = 6.5;
@@ -47,7 +47,9 @@ wall_end = 32;      // underside of the M5 x 20 screw head; its 5 mm head ends w
 wall_t = 12;        // solid plastic between the screw head and the shaft tip
 
 // ---------- printed frame ----------
-base_t = 8;  plate_t = 10;  bracket_w = 78;  wing = 50;  foot_len = 92;  foot_t = 8;  side_t = 6;
+base_t = 8;  plate_t = 10;  bracket_w = 78;  wing = 50;  foot_len = 92;  foot_t = 8;
+wing2 = 60;  foot_hole_y = 51;  foot_holes = [100, 142];  bolt_cut = 26;   // wider foot behind the plate, screw holes, bolt access
+block_w = 50;  saddle_x1 = 130;   // block under the motor: width, and where its top ends and slopes down to the foot
 post_w = 14;  post_xy = 45;  boss_w = 19;  socket_base = 5;  socket_top = 20;  lift = 12;   // light: only the NEMA is on top
 crad_wall = 8;  crad_leg = 36;  crad_foot = 58;  crad_turn = -45;   // bottom servo turned 45 deg: its cables leave between two side brackets
 cable_w = 44;       // gap in the base ring for the bottom servo's cables
@@ -83,11 +85,11 @@ Hc            = ceil(servo_face + servo_len - spigot_h + 2);  // cube centre hei
 bracket_front = servo_face - plate_t;                     // cube side of the servo bracket plate
 foot_rear     = bracket_front + foot_len;
 saddle_top    = Hc - servo_sq / 2 - 0.4;                  // 0.4 mm under the servo body: add a felt or rubber pad
-saddle_x0     = servo_face + flange_t + 7;                // behind the flange bolt heads
+saddle_x0     = servo_face + bolt_cut;                    // the motor rests on the block from here back
 stop_x        = foot_rear + wedge_gap;                    // lock wedge gap, at platform level
 wedge_raise   = wedge_pre / tan(wedge_a);                 // how high the wedge sits when it just touches
 base_half     = bracket_front;                            // the base edge is the bracket's end stop
-crad_in       = servo_sq + 0.8;
+crad_in       = servo_sq + 0.9;
 crad_out      = crad_in / 2 + crad_wall;                  // outside of the cradle legs
 crad_z        = Hc - servo_face;                          // underside of the cradle plate = bottom servo's flange
 crad_top      = crad_z + plate_t;
@@ -191,27 +193,24 @@ module servo_drive(print = false) {
   }
 }
 
-module servo_bracket() {   // R side: motor axis along +X, platform at z = 0
-  wall = [[servo_face, foot_t], [servo_face, Hc], [foot_rear, saddle_top + 15], [foot_rear, foot_t]];
+// One block under the front half of the motor (L side: motor axis along +X, platform at z = 0). Prints plate face down with no supports:
+// everything that widens on the way up does so at 45 degrees.
+module servo_bracket() {
   difference() {
     union() {
       translate([bracket_front, -bracket_w / 2, 0]) cube([plate_t, bracket_w, Hc + 35]);
-      translate([bracket_front, -wing, 0]) cube([foot_len, 2 * wing, foot_t]);
-      for (y0 = [bracket_w / 2 - side_t, -bracket_w / 2])                          // full-length side walls
-        translate([0, y0 + side_t, 0]) rotate([90, 0, 0]) linear_extrude(side_t) polygon(wall);
-      translate([saddle_x0, -bracket_w / 2, saddle_top - 5]) cube([foot_rear - saddle_x0, bracket_w, 5]);   // saddle under the body
-      translate([servo_face, -3, 0]) cube([foot_rear - servo_face, 6, saddle_top]);   // centre rib
-      translate([foot_rear - 10, -25, 0]) cube([10, 50, 32]);                         // heel: the lock wedge pushes here
+      translate([0, block_w / 2, 0]) rotate([90, 0, 0]) linear_extrude(block_w)         // block; its front slopes down behind the
+        polygon([[servo_face - 1, 0], [foot_rear, 0], [foot_rear, 32], [saddle_x1, saddle_top],            // plate so you can reach the lower flange bolts
+                 [servo_face + bolt_cut, saddle_top], [servo_face, saddle_top - bolt_cut], [servo_face - 1, saddle_top - bolt_cut]]);
+      linear_extrude(foot_t) polygon([[bracket_front, -wing], [servo_face, -wing], [servo_face + wing2 - wing, -wing2], [foot_rear, -wing2],
+                                      [foot_rear, wing2], [servo_face + wing2 - wing, wing2], [servo_face, wing], [bracket_front, wing]]);
     }
     translate([bracket_front - 1, 0, Hc]) rotate([0, 90, 0]) cylinder(d = spigot_d + 0.4, h = plate_t + 2);
     for (a = [45:90:315]) translate([0, servo_pcd / 2 * cos(a), Hc + servo_pcd / 2 * sin(a)]) {
       translate([bracket_front - 1, 0, 0]) rotate([0, 90, 0]) cylinder(d = m5, h = plate_t + 2);
       translate([bracket_front - 0.01, 0, 0]) rotate([0, 90, 0]) rotate(30) cylinder(d = nut5, h = 4.5, $fn = 6);
     }
-    for (x = [saddle_x0 + 15, foot_rear - 25], s = [-1, 1])                         // zip tie / strap slots round the body
-      translate([x, s * (servo_sq / 2 + 1.4) - 1.5, saddle_top - 6]) cube([16, 3, 7]);
-    for (x = [bracket_front + 14, foot_rear - 40], s = [-1, 1])                     // 20 mm guide slots (slide back to load)
-      hull() for (dx = [0, 20]) translate([x + dx, s * (wing - 5), -1]) cylinder(d = m5, h = foot_t + 2);
+    for (x = foot_holes, s = [-1, 1]) translate([x, s * foot_hole_y, -1]) cylinder(d = m5, h = foot_t + 2);   // round screw holes
     translate([bracket_front - 0.01, -10 - fit, -0.01]) cube([10 + fit, 20 + 2 * fit, 4 + fit]);   // groove for the base tab
   }
 }
@@ -426,7 +425,7 @@ else if (part == "info") echo(str("{",
   ",\"shaft_d\":", shaft_d, ",\"key_w\":", key_w, ",\"drive_fits\":", drive_fits, ",\"drive_fit\":", drive_fit,
   ",\"shaft_l\":", shaft_l, ",\"key_top\":", key_top, ",\"key_l\":", key_l, ",\"shaft_tap\":", shaft_tap,
   ",\"nema_face\":", nema_face, ",\"nema_sq\":", nema_sq, ",\"nema_len\":", nema_len,
-  ",\"bracket_front\":", bracket_front, ",\"plate_t\":", plate_t, ",\"bracket_w\":", bracket_w, ",\"side_t\":", side_t, ",\"wing\":", wing,
+  ",\"bracket_front\":", bracket_front, ",\"plate_t\":", plate_t, ",\"bracket_w\":", bracket_w, ",\"wing\":", wing, ",\"wing2\":", wing2, ",\"foot_hole_y\":", foot_hole_y, ",\"foot_holes\":", foot_holes, ",\"bolt_cut\":", bolt_cut, ",\"block_w\":", block_w, ",\"saddle_x1\":", saddle_x1,
   ",\"foot_len\":", foot_len, ",\"foot_rear\":", foot_rear, ",\"bracket_h\":", Hc + 35, ",\"saddle_top\":", saddle_top, ",\"saddle_x0\":", saddle_x0,
   ",\"stop_x\":", stop_x, ",\"wedge_gap\":", wedge_gap, ",\"wedge_raise\":", wedge_raise,
   ",\"base_t\":", base_t, ",\"base_half\":", base_half, ",\"crad_out\":", crad_out, ",\"crad_z\":", crad_z, ",\"crad_top\":", crad_top, ",\"crad_half\":", crad_half,

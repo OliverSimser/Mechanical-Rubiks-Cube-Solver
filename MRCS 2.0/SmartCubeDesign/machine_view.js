@@ -100,14 +100,14 @@ $("notes").innerHTML = `
   it onto the wood, drop the base ring round the feet, and screw both down. The cables leave through the gap at the back left.</li>
 </ul>
 <h4>Loading the cube</h4>
-<ol><li>Pull the 4 lock wedges, slide the side brackets back 13 mm.</li><li>Loosen the 4 top nuts, lift the top plate 12 mm.</li>
-<li>Set the cube on the bottom servo, white side down, red to the front. Lower the plate, tighten.</li><li>Push the brackets in to the base stops, push the wedges down.</li></ol>
+<ol><li>Take out the 4 foot screws of each side bracket, pull the lock wedges, slide the brackets back 13 mm.</li><li>Loosen the 4 top nuts, lift the top plate 12 mm.</li>
+<li>Set the cube on the bottom servo, white side down, red to the front. Lower the plate, tighten.</li><li>Push the brackets in to the base stops, push the wedges down, put the screws back.</li></ol>
 <h4>Printing</h4>
 <table>
 <tr><td><b>Part</b></td><td><b>Material</b></td><td><b>Settings / orientation (as exported)</b></td></tr>
 <tr><td>servo_drive ×5</td><td>PAHT-CF (best), PETG-CF</td><td>100% infill, 6 walls, 0.12–0.16 mm; motor end down; dry 8 h at 80 °C; hardened nozzle</td></tr>
 <tr><td>cube_attachment ×1</td><td>PETG or PAHT-CF</td><td>100% infill; cube end down</td></tr>
-<tr><td>servo_bracket ×4</td><td>PETG-CF or PETG</td><td>5 walls, 40% gyroid, 0.2 mm; plate face down; brim. Not PLA (servos get warm, PLA creeps under the bolts)</td></tr>
+<tr><td>servo_bracket ×4</td><td>PETG-CF or PETG</td><td>1.0 mm nozzle: 2 walls, 10% gyroid, 0.5 mm layers; plate face down; brim; no supports. PLA is fine for test fits</td></tr>
 <tr><td>bracket_stop ×4, lock_wedge ×4</td><td>PETG</td><td>4 walls, 50%; on their side</td></tr>
 <tr><td>motor_cradle ×1</td><td>PETG or PETG-CF</td><td>5 walls, 40%; plate down, legs up, no supports. Not PLA (it holds a warm servo)</td></tr>
 <tr><td>base_ring ×1</td><td>PETG</td><td>4 walls, 40%; flat</td></tr>
@@ -119,9 +119,9 @@ $("notes").innerHTML = `
 <h4>Hardware</h4>
 <ul>
 <li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 20 socket (no washers), 5 × M3 × 12 + nuts.</li>
-<li>Bracket guide slots: 16 × M5 (or #10 wood screws) + washers, snug so they slide. Stops: 8 × #10 × 1" wood screws.</li>
+<li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out). Stops: 8 × #10 × 1" wood screws.</li>
 <li>Posts: 4 × M5 threaded rod, 150 mm, + 8 nuts + washers. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 8 × #10 × ¾" flat-head. Spacers, console: small wood screws / foam tape.</li>
-<li>8 zip ties (strap each side servo to its saddle) + felt pads on the saddles.</li>
+<li>Felt pads (0.5 mm) between each side servo and its block.</li>
 <li>4 × 4 in PVC box + cable clamps, wire nuts or Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter.</li>
 </ul>`;
 
@@ -300,7 +300,7 @@ function build(J, S) {
   const plate = new THREE.Mesh(S.plate, M.printed);
   G.printed.add(plate);
   movers.push({ obj: plate, axis: Z, factor: 1, lift: true });
-  sideLabels.push(label("servo_bracket: side walls + saddle under the motor", [J.saddle_x0 + 20, -J.bracket_w / 2 - 8, J.saddle_top - 25]),
+  sideLabels.push(label("servo_bracket: block under the motor", [J.saddle_x0 + 20, -J.bracket_w / 2 - 8, J.saddle_top - 25]),
     label("bracket_stop + lock_wedge", [J.stop_x, -30, 50]));
   label("motor_cradle: round the bottom servo's Ø50 circle", [J.crad_half, -J.crad_half, J.crad_top - 5]);
   label("base_ring (end stops)", [J.base_half - 10, -J.base_half + 5, 10]);

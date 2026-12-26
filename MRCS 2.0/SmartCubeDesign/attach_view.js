@@ -116,8 +116,8 @@ function build(J, full, cut, oldPart) {
   add(motor, plate(disc(J.shaft_d / 2), [[0, 0, 2.5]], J.shaft_l - 0.6), M.steel);
   add(motor, plate(disc(J.shaft_d / 2 - 0.6), [[0, 0, 2.5]], 0.6), M.steel, J.shaft_l - 0.6);
   add(motor, cyl(2.5, J.shaft_l - J.shaft_tap), M.seal);                     // bottom of the thread
-  const keyLen = 22, keyH = 5;                                               // key drawn 22 mm long, as in the CAD model
-  const key = add(motor, new THREE.BoxGeometry(J.key_w, keyH, keyLen), M.key, J.shaft_l - 1 - keyLen / 2);
+  const keyLen = J.key_l - 0.2, keyH = 5;
+  const key = add(motor, new THREE.BoxGeometry(J.key_w, keyH, keyLen), M.key, J.shaft_l - 0.2 - keyLen / 2);
   key.position.y = -(J.key_top - J.shaft_d / 2 - keyH / 2);
 
   const part = new THREE.Group();
@@ -169,9 +169,9 @@ function build(J, full, cut, oldPart) {
   scene.add(L);
   const tags = [
     [label(`Shaft Ø${J.shaft_d}, ${J.shaft_l} mm from the silver face`, [9, 0, 12], L), s => s === 0],
-    [label(`Square key ${J.key_w} mm wide, ${J.key_top} mm over shaft + key`, [3, -10, 22], L), s => s === 0],
+    [label(`Square key ${J.key_w} mm wide, ${J.key_l} mm long, ${J.key_top} mm over shaft + key`, [3, -10, 22], L), s => s === 0],
     [label("M5 thread in the shaft end", [2, 0, J.shaft_l + 1], L), s => s === 0],
-    [label("Slot for the key, open the whole way", [2, -16, 15], part), s => s === 1],
+    [label("Slot for the key", [2, -16, 15], part), s => s === 1],
     [label("Slit: lets the clamp squeeze", [1, 16, 12], part), s => s === 1 || s === 3],
     [label("Shaft tip stops here", [9, 0, up(J.shaft_end)], part), s => s === 1 || s === 2],
     [label("Solid square neck, 16.18 mm", [8, 6, up(37)], part), s => s === 1 || s === 4],
@@ -187,7 +187,7 @@ function build(J, full, cut, oldPart) {
     [1, "tight", "servo_drive_fit1"], [2, "normal: start here", "servo_drive"], [3, "loose", "servo_drive_fit3"],
   ].map(([n, t, f]) => `<tr><td>${"●".repeat(n)}</td><td>${t}<br>hole Ø${J.drive_fits[n - 1][0]}, slot ${J.drive_fits[n - 1][1]}</td><td><a href="${P}print/${f}.stl">${f}</a></td></tr>`).join("");
   $("depth").innerHTML = `The part covers <b>${J.drive_bite} mm</b> of the shaft and stops ${J.servo_face - J.spigot_h - J.drive_end} mm above the dark motor face, ` +
-    `so it uses all the length there is. This assumes the drawing's ${J.shaft_l} mm shaft: measure from the shaft tip down to the dark face, it should be about ${J.shaft_l - J.spigot_h} mm.`;
+    `so it uses all the length there is (motor drawing, manual p. 349). The square key is only the first ${J.key_l} mm; below it the clamp grips the round shaft.`;
 
   // ---------- steps: how far each thing is from its final place ----------
   const POSE = [ // part, m5, clamp, cube

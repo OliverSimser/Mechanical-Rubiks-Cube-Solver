@@ -20,7 +20,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 | | MRCS 1.0 | MRCS 2.0 |
 |---|---|---|
 | Brain | Arduino Uno + Java app on a laptop | One ESP32-S3 does everything |
-| Motors | 6 NEMA 17 steppers (wobbly) | 5 AC servos (very precise) + the old NEMA on the bottom |
+| Motors | 6 NEMA 17 steppers (wobbly) | 5 AC servos (very precise) + the old NEMA on top |
 | Solve length | ~150 moves (beginner method) | About 20 moves, Kociemba-style solver |
 | Colour input | Typed in by hand | Copied live from the smart cube |
 | Shaft parts | Printed couplers that kept snapping | Printed part pushed straight onto the servo's keyed shaft |
@@ -30,7 +30,8 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 
 ### Motors
 - We ordered **5 AC servos** (StepperOnline A6, 400 W). Only a few were in stock, so they came in two shipments. They've arrived.
-- Servos go on **U, R, F, L, B**. The **bottom (D)** keeps the old NEMA stepper, and it only moves when *copying* the smart cube.
+- Servos go on **U, R, F, L, B**. **D** keeps the old NEMA stepper, and it only moves when *copying* the smart cube.
+- **The cube sits upside down in the machine:** white (U) faces down onto a servo, yellow (D) faces up to the NEMA. The heavy servo stands on the wood and the light NEMA goes on top, and the firmware stays the same. Seen from the front (red), green (L) is on the right.
 - The solver never turns D. It solves using only 5 faces, which costs a few extra moves but saves a sixth expensive motor.
 - All 5 servo drives talk to the ESP32 over **one RS485 cable** chained from drive to drive, so they need only **one small RS485 module**. Get a 3.3 V one that sends both ways. Skip the 5 V-only MAX485 boards and the "unidirectional" ones.
 - Leave a **generous pause between turns** at first. Speed things up once it's reliable.
@@ -55,6 +56,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 
 ### The machine
 - Everything sits on **one small platform**.
+- The bottom servo stands shaft-up in a **printed cradle** that fits round its 50 mm circle, bolts to its flange and screws into the wood. The NEMA sits on a light plate on 4 thin posts.
 - The 4 side servos have **brackets underneath** for support, plus a **slide-in stop** behind each one that pushes it into the cube.
 - The cube attachment is a **3D-printed part that goes straight onto the servo shaft's key**, with no metal shaft in between. The key is wide, so it shouldn't snap like the old ones.
 - **The screen and joystick** sit on a **tilted console** so humans can read them without kneeling. Push the joystick in and hold to solve.

@@ -15,12 +15,13 @@ $("panel").innerHTML = `<details open>
   <div style="margin-bottom:6px">View: <button data-cam="machine">Machine</button> <button data-cam="elec">Electronics</button>
     <button data-cam="all">All</button></div>
   <label>Explode <input id="explode" type="range" min="0" max="80" value="0"></label>
-  <label>Lift the U plate 12 mm (to load the cube) <input id="lift" type="range" min="0" max="12" value="0"></label>
+  <label>Lift the top plate 12 mm (to load the cube) <input id="lift" type="range" min="0" max="12" value="0"></label>
   <label><input id="gCube" type="checkbox" checked> Cube (55.5 mm)</label>
   <label><input id="gSweep" type="checkbox"> Cube turning radius (39.2 mm)</label>
   <label><input id="gDrive" type="checkbox" checked> Drive parts: servo_drive ×5, D attachment</label>
   <label><input id="gMotors" type="checkbox" checked> Motors: 5 A6 servos + NEMA 17 on D</label>
   <label><input id="gPrinted" type="checkbox" checked> <span style="color:#ff8c1a">&#9632;</span> 3D-printed mounts</label>
+  <label><input id="gSides" type="checkbox" checked> Side motors + brackets (untick to see the bottom servo)</label>
   <label><input id="gPlatform" type="checkbox" checked> Platform (660 × 390)</label>
   <label><input id="gElec" type="checkbox" checked> Electronics</label>
   <label><input id="gWires" type="checkbox" checked> Wiring</label>
@@ -35,13 +36,14 @@ $("panel").innerHTML = `<details open>
   <table>
     <tr><td><b>Print file</b></td><td><b>Qty</b></td></tr>
     <tr><td><a href="${P}print/servo_drive.stl">servo_drive.stl</a> (on the servo shaft + key)</td><td>5</td></tr>
-    <tr><td><a href="${P}print/cube_attachment.stl">cube_attachment.stl</a> (your part, D only)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/cube_attachment.stl">cube_attachment.stl</a> (your part, on the NEMA)</td><td>1</td></tr>
     <tr><td><a href="${P}print/servo_bracket.stl">servo_bracket.stl</a> (R F L B)</td><td>4</td></tr>
     <tr><td><a href="${P}print/bracket_stop.stl">bracket_stop.stl</a></td><td>4</td></tr>
     <tr><td><a href="${P}print/lock_wedge.stl">lock_wedge.stl</a></td><td>4</td></tr>
-    <tr><td><a href="${P}print/centre_base.stl">centre_base.stl</a> (D tower + post sockets)</td><td>1</td></tr>
-    <tr><td><a href="${P}print/u_post.stl">u_post.stl</a></td><td>4</td></tr>
-    <tr><td><a href="${P}print/u_plate.stl">u_plate.stl</a> (holds the U servo)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/motor_cradle.stl">motor_cradle.stl</a> (holds the bottom servo)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/base_ring.stl">base_ring.stl</a> (end stops on the wood)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/top_post.stl">top_post.stl</a></td><td>4</td></tr>
+    <tr><td><a href="${P}print/top_plate.stl">top_plate.stl</a> (holds the NEMA)</td><td>1</td></tr>
     <tr><td><a href="${P}print/control_console.stl">control_console.stl</a> (LCD + joystick)</td><td>1</td></tr>
     <tr><td><a href="${P}print/drive_spacer.stl">drive_spacer.stl</a></td><td>6</td></tr>
   </table>
@@ -79,7 +81,7 @@ $("notes").innerHTML = `
 </ul>
 <h4>servo_drive: printed straight onto the shaft + key</h4>
 <ul>
-<li><b>Good idea here:</b> the shaft is 14 mm with a 5 mm key. At the 4.45 N·m peak the key presses the plastic at about 14 MPa (6 MPa at a
+<li><b>Good idea here:</b> the shaft is 14 mm with a 5 mm key. At the 4.45 N·m peak the key (14 mm long) presses the plastic at about 20 MPa (9 MPa at a
   2 N·m limit) and the neck twists at about 6 MPa. PAHT-CF takes 60+ MPa. The NEMA part failed because it was a thin boss on a 5 mm shaft.
   Here the wall is 8 mm thick, and the neck is a solid 16.18 mm square (the most that clears the turning layers) except for the screw hole.</li>
 <li><b>Set the drive's torque limit to about 2 N·m.</b> It protects the cube too.</li>
@@ -89,9 +91,17 @@ $("notes").innerHTML = `
 <li><b>Fallback if it wears:</b> a rigid clamp coupling 14 → 8 mm (about Ø25 × 30) + 8 mm shaft. The old "assumed coupling" (Ø26 × 30)
   was that bought part, not the motor shaft. The motor shaft (Ø14 × 30, 5 mm key, M5 × 10 thread) is from the datasheet.</li>
 </ul>
+<h4>Bottom servo, NEMA on top</h4>
+<ul>
+<li><b>The cube sits upside down:</b> white (U) on the bottom servo, yellow (D) on the NEMA. The solver never turns D, so the slow NEMA is
+  still only used for mirroring and the firmware doesn't change. Orange and red stay at the back and front; green (L) is now on the right.</li>
+<li><b>Weight:</b> the cube pushes straight down the shaft with about 1.2 N. That adds roughly 0.2% of the motor's rated torque as friction.</li>
+<li><b>Mounting:</b> the cradle plate fits round the motor's Ø50 circle and bolts to its flange. Bolt the motor in first, then lower
+  it onto the wood, drop the base ring round the feet, and screw both down. The cables leave through the gap at the back left.</li>
+</ul>
 <h4>Loading the cube</h4>
-<ol><li>Pull the 4 lock wedges, slide the side brackets back 13 mm.</li><li>Loosen the 4 top nuts, lift the U plate 12 mm.</li>
-<li>Set the cube on the D attachment, lower the plate, tighten.</li><li>Push the brackets in to the base stops, push the wedges down.</li></ol>
+<ol><li>Pull the 4 lock wedges, slide the side brackets back 13 mm.</li><li>Loosen the 4 top nuts, lift the top plate 12 mm.</li>
+<li>Set the cube on the bottom servo, white side down, red to the front. Lower the plate, tighten.</li><li>Push the brackets in to the base stops, push the wedges down.</li></ol>
 <h4>Printing</h4>
 <table>
 <tr><td><b>Part</b></td><td><b>Material</b></td><td><b>Settings / orientation (as exported)</b></td></tr>
@@ -99,9 +109,10 @@ $("notes").innerHTML = `
 <tr><td>cube_attachment ×1</td><td>PETG or PAHT-CF</td><td>100% infill; cube end down</td></tr>
 <tr><td>servo_bracket ×4</td><td>PETG-CF or PETG</td><td>5 walls, 40% gyroid, 0.2 mm; plate face down; brim. Not PLA (servos get warm, PLA creeps under the bolts)</td></tr>
 <tr><td>bracket_stop ×4, lock_wedge ×4</td><td>PETG</td><td>4 walls, 50%; on their side</td></tr>
-<tr><td>centre_base ×1</td><td>PETG or PETG-CF</td><td>4 walls, 40%; flat; the tower roof bridges 43 mm (add supports only if it sags)</td></tr>
-<tr><td>u_post ×4</td><td>PETG-CF or PLA-CF</td><td>5 walls, 50%; lying down (stronger in bending)</td></tr>
-<tr><td>u_plate ×1</td><td>PETG or PETG-CF</td><td>5 walls, 40%; top face down</td></tr>
+<tr><td>motor_cradle ×1</td><td>PETG or PETG-CF</td><td>5 walls, 40%; plate down, legs up, no supports. Not PLA (it holds a warm servo)</td></tr>
+<tr><td>base_ring ×1</td><td>PETG</td><td>4 walls, 40%; flat</td></tr>
+<tr><td>top_post ×4</td><td>PETG or PLA</td><td>4 walls, 30%; lying down (stronger in bending)</td></tr>
+<tr><td>top_plate ×1</td><td>PETG or PLA</td><td>4 walls, 40%; top face down</td></tr>
 <tr><td>control_console ×1</td><td>PLA or PETG</td><td>3 walls, 20%; panel face down, no supports</td></tr>
 <tr><td>drive_spacer ×6</td><td>PLA or PETG</td><td>3 walls, 20%; on its side</td></tr>
 </table>
@@ -109,7 +120,7 @@ $("notes").innerHTML = `
 <ul>
 <li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 20 socket (no washers), 5 × M3 × 12 + nuts.</li>
 <li>Bracket guide slots: 16 × M5 (or #10 wood screws) + washers, snug so they slide. Stops: 8 × #10 × 1" wood screws.</li>
-<li>Posts: 4 × M5 threaded rod, 210 mm, + 8 nuts + washers. Stepper: 4 × M3 × 8. Base, spacers, console: small wood screws / foam tape.</li>
+<li>Posts: 4 × M5 threaded rod, 150 mm, + 8 nuts + washers. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 8 × #10 × ¾" flat-head. Spacers, console: small wood screws / foam tape.</li>
 <li>8 zip ties (strap each side servo to its saddle) + felt pads on the saddles.</li>
 <li>4 × 4 in PVC box + cable clamps, wire nuts or Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter.</li>
 </ul>`;
@@ -133,7 +144,7 @@ sun.position.set(300, -400, 700);
 scene.add(sun);
 
 const VIEWS = {
-  machine: { pos: [300, -380, 300], target: [0, 0, 110] },
+  machine: { pos: [300, -400, 370], target: [0, 0, 135] },
   elec: { pos: [330, -420, 380], target: [300, 0, 60] },
   all: { pos: [140, -720, 620], target: [140, 0, 60] },
 };
@@ -189,24 +200,30 @@ function wire(points, color, r = 1.5) {
 }
 
 // ---------- build ----------
-const NAMES = ["v_servo", "v_nema", "v_drive", "v_attachment", "v_bracket", "v_stop", "v_wedge", "v_base", "v_posts", "v_plate",
+const NAMES = ["v_servo", "v_nema", "v_drive", "v_attachment", "v_bracket", "v_stop", "v_wedge", "v_cradle", "v_ring", "v_posts", "v_plate",
   "v_console", "v_spacers"];
 Promise.all([fetch(`${P}machine.json`).then(r => r.json()), ...NAMES.map(stl)])
   .then(([J, ...geos]) => build(J, Object.fromEntries(NAMES.map((n, i) => [n.slice(2), geos[i]]))))
   .catch(e => { msg.style.display = "block"; msg.textContent = "Could not load the machine files: " + e; });
 
+const sideLabels = [];
+const sides = [];    // everything that belongs to the 4 side motors
 const movers = [];   // {obj, axis: Vector3 (in the parent's frame), factor, lift}
 const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 const yawTilt = deg => new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(deg)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
-const FACE = {
-  U: new THREE.Matrix4(), D: new THREE.Matrix4().makeRotationX(Math.PI),
-  R: yawTilt(0), B: yawTilt(90), L: yawTilt(180), F: yawTilt(270),
+const FACE = {   // the cube sits upside down: U on the bottom servo, D on the NEMA on top
+  D: new THREE.Matrix4(), U: new THREE.Matrix4().makeRotationX(Math.PI),
+  L: yawTilt(0), B: yawTilt(90), R: yawTilt(180), F: yawTilt(270),
 };
 
 function build(J, S) {
   const Hc = J.Hc;
   const faceMatrix = f => new THREE.Matrix4().makeTranslation(0, 0, Hc).multiply(FACE[f]);
   const axisOf = f => new THREE.Vector3(0, 0, 1).applyMatrix4(FACE[f]);
+
+  // the bottom servo is turned about its shaft so its cables leave between two side brackets
+  const motorMatrix = f => f !== "U" ? faceMatrix(f)
+    : new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(J.crad_turn)).multiply(faceMatrix(f));
 
   // cube: white U, red F, blue R, orange B, green L, yellow D; centre stickers left off (the attachments go there)
   const s = J.cube / 3, col = { U: 0xffffff, D: 0xffd500, F: 0xc41e3a, B: 0xff5800, R: 0x0051ba, L: 0x009e60 };
@@ -220,8 +237,8 @@ function build(J, S) {
     cube.add(c);
     const centre = Math.abs(x) + Math.abs(y) + Math.abs(z) === 1;
     if (centre) continue;
-    const st = [[x === 1, "R", [1, 0, 0]], [x === -1, "L", [-1, 0, 0]], [y === 1, "B", [0, 1, 0]],
-                [y === -1, "F", [0, -1, 0]], [z === 1, "U", [0, 0, 1]], [z === -1, "D", [0, 0, -1]]];
+    const st = [[x === 1, "L", [1, 0, 0]], [x === -1, "R", [-1, 0, 0]], [y === 1, "B", [0, 1, 0]],
+                [y === -1, "F", [0, -1, 0]], [z === 1, "D", [0, 0, 1]], [z === -1, "U", [0, 0, -1]]];
     for (const [on, f, n] of st) if (on) {
       const size = n.map(v => (v ? 0.6 : s - 3));
       const k = new THREE.Mesh(new THREE.BoxGeometry(...size), mat(col[f], 0, 0.4));
@@ -242,49 +259,53 @@ function build(J, S) {
 
   // drive parts and motors on each face
   for (const f of ["U", "D", "R", "F", "L", "B"]) {
-    const parts = f === "D" ? [[S.attachment, M.attach, G.drive, 0.08], [S.nema, M.nema, G.motors, 0]]
-      : [[S.drive, M.drivePart, G.drive, 0.35], [S.servo, M.servo, G.motors, 1]];
+    const parts = f === "D" ? [[S.attachment, M.attach, G.drive, 0.35], [S.nema, M.nema, G.motors, 1.3]]
+      : [[S.drive, M.drivePart, G.drive, f === "U" ? 0 : 0.35], [S.servo, M.servo, G.motors, f === "U" ? 0 : 1]];
     for (const [geo, m, grp, factor] of parts) {
       const holder = new THREE.Group();
       holder.matrixAutoUpdate = false;
-      holder.matrix.copy(faceMatrix(f));
+      holder.matrix.copy(geo === S.servo ? motorMatrix(f) : faceMatrix(f));
       const mesh = new THREE.Mesh(geo, m);
       holder.add(mesh);
       grp.add(holder);
-      movers.push({ obj: mesh, axis: Z, factor, lift: f === "U" });
+      if (f !== "U" && f !== "D") sides.push(holder);
+      movers.push({ obj: mesh, axis: Z, factor, lift: f === "D" });
     }
-    if (f === "D") label("NEMA 17 (17HE19-2004S) – D, mirroring only", [-75, -75, 35]);
+    if (f === "D") movers.push({ obj: label("NEMA 17 (17HE19-2004S) – D (yellow), mirroring only", [0, 0, Hc + J.nema_face + J.nema_len + 12]), axis: Z, factor: 1.3, lift: true });
     else {
       const ax = axisOf(f);
-      const p = ax.clone().multiplyScalar(J.servo_face + J.servo_len / 2).add(new THREE.Vector3(0, 0, Hc + (f === "U" ? 0 : 42)));
-      movers.push({ obj: label(`A6 servo – ${f}`, p.toArray()), axis: ax, factor: 1, lift: f === "U" });
+      const p = ax.clone().multiplyScalar(J.servo_face + J.servo_len / 2).add(new THREE.Vector3(0, f === "U" ? -45 : 0, Hc + (f === "U" ? 0 : 42)));
+      movers.push({ obj: label(f === "U" ? "A6 servo – U (white), shaft up" : `A6 servo – ${f}`, p.toArray()), axis: ax, factor: f === "U" ? 0 : 1 });
+      if (f !== "U") sideLabels.push(movers[movers.length - 1].obj);
     }
   }
-  label("servo_drive: printed, on the shaft + key", [0, -J.drive_end, Hc - 24]);
+  sideLabels.push(label("servo_drive: printed, on the shaft + key", [0, -J.drive_end, Hc - 24]));
 
   // printed mounts: per side a bracket (walls + saddle), a stop and a lock wedge
   for (const yaw of [0, 90, 180, 270]) {
     const g = new THREE.Group();
     g.rotation.z = THREE.MathUtils.degToRad(yaw);
     G.printed.add(g);
+    sides.push(g);
     for (const [geo, axis, factor] of [[S.bracket, X, 1], [S.stop, X, 1.4], [S.wedge, new THREE.Vector3(0.3, 0, 1), 1.2]]) {
       const mesh = new THREE.Mesh(geo, M.printed);
       g.add(mesh);
       movers.push({ obj: mesh, axis, factor });
     }
   }
-  for (const n of ["base", "console", "spacers"]) G.printed.add(new THREE.Mesh(S[n], M.printed));
+  for (const n of ["cradle", "ring", "console", "spacers"]) G.printed.add(new THREE.Mesh(S[n], M.printed));
   const posts = new THREE.Mesh(S.posts, M.printed);
   G.printed.add(posts);
   movers.push({ obj: posts, axis: Z, factor: 0.5 });
   const plate = new THREE.Mesh(S.plate, M.printed);
   G.printed.add(plate);
   movers.push({ obj: plate, axis: Z, factor: 1, lift: true });
-  label("servo_bracket: side walls + saddle under the motor", [J.saddle_x0 + 20, -J.bracket_w / 2 - 8, J.saddle_top - 25]);
-  label("bracket_stop + lock_wedge", [J.stop_x, -30, 50]);
-  label("centre_base (D tower, post sockets, end stops)", [J.base_half - 10, -J.base_half + 5, 22]);
-  label("u_post ×4 (outside the turning radius)", [J.post_xy, -J.post_xy, Hc + 30]);
-  movers.push({ obj: label("u_plate", [J.u_half, -J.u_half, J.u_plate_z + 12]), axis: Z, factor: 1, lift: true });
+  sideLabels.push(label("servo_bracket: side walls + saddle under the motor", [J.saddle_x0 + 20, -J.bracket_w / 2 - 8, J.saddle_top - 25]),
+    label("bracket_stop + lock_wedge", [J.stop_x, -30, 50]));
+  label("motor_cradle: round the bottom servo's Ø50 circle", [J.crad_half, -J.crad_half, J.crad_top - 5]);
+  label("base_ring (end stops)", [J.base_half - 10, -J.base_half + 5, 10]);
+  label("top_post ×4 (outside the turning radius)", [J.post_xy, -J.post_xy, Hc]);
+  movers.push({ obj: label("top_plate (light, NEMA only)", [J.post_xy, -J.post_xy, J.top_plate_z + 8]), axis: Z, factor: 1, lift: true });
   label("drive_spacer ×6", [J.drive_x0 - J.pitch / 2, J.drive_y0 + J.drive_d + 5, 32]);
 
   // one platform
@@ -372,16 +393,17 @@ function build(J, S) {
   }
   label("120 Ω across A/B here (you add it)", [drives[4].rs[0] + 15, drives[4].rs[1] - 10, drives[4].rs[2] + 14]);
   wire([[esp[0] - 13, esp[1] - 20, 14], [188, -186, 10], [-20, -187, 42], [-60, -184, 14], [tx + tw, ty + 20, 22]], 0xffd60a, 1.2);
-  wire([[tx + tw / 2, ty + td, 18], [tx + tw / 2, ty + td + 12, 2], [tx + tw / 2, ty + td + 12, -30], [0, 0, -30], [0, 0, -12],
-    [0, 0, 8], [0, 0, Hc - J.nema_face - J.nema_len]], 0xf77f00, 2);                                         // under the platform
+  const nz = Hc + J.nema_face + J.nema_len - 6;
+  wire([[tx + tw / 2, ty + td, 18], [tx + tw / 2 + 10, ty + td + 14, 40], [-66, -66, 150], [-58, -58, nz - 15],
+    [-J.nema_sq / 2 - 2, -8, nz]], 0xf77f00, 2);                                                             // up the front-left corner
   wire([[esp[0] - 13, esp[1] + 10, 14], [189, -120, 22], [kx + J.con_w / 2 + 20, ky + J.con_run + 12, 14],
     [kx + J.con_w / 2, ky + J.con_run - 2, 8]], 0x52b788, 1.2);
 
   // servo cables: drive -> its motor's connectors (3 m cables come with the kit)
-  const conn = f => new THREE.Vector3(-J.servo_sq / 2 - 5, 0, J.servo_face + J.servo_len - J.spigot_h - 23).applyMatrix4(faceMatrix(f));
+  const conn = f => new THREE.Vector3(-J.servo_sq / 2 - 15, 0, J.servo_face + 66).applyMatrix4(motorMatrix(f));
   const route = {
-    U: c => [[150, 60, 210], [30, 20, c.z + 30]], R: c => [[175, 60, 120], [c.x + 10, 10, c.z + 30]],
-    B: c => [[150, 150, 110], [20, c.y + 10, c.z + 30]], L: c => [[120, 196, 60], [-120, 196, 80], [c.x - 10, 20, c.z + 30]],
+    U: c => [[120, 192, 30], [-60, 188, 30], [-100, 100, 14], [c.x - 22, c.y + 22, c.z]], L: c => [[175, 60, 140], [c.x + 10, 10, c.z + 30]],
+    B: c => [[150, 150, 110], [20, c.y + 10, c.z + 30]], R: c => [[120, 196, 60], [-120, 196, 80], [c.x - 10, 20, c.z + 30]],
     F: c => [[189, -40, 60], [100, -110, 150], [20, c.y - 10, c.z + 30]],
   };
   for (const d of drives) {
@@ -394,9 +416,9 @@ function build(J, S) {
   const rows = [
     ["Cube", "55.5 mm", "you"], ["Servo flange / length", `${J.servo_sq} / ${J.servo_len} mm`, "you"],
     ["Servo PCD / holes / spigot", "Ø70 / 4×Ø5.5 / Ø50×3", "A6M60 drawing"],
-    ["Servo shaft", "Ø14 h6 × 30, 5 mm key (16 over key), M5 × 10 thread", "A6M60 drawing"],
+    ["Servo shaft", "Ø14 h6 × 30, 5 mm key 14 long (16 over key), M5 × 10 thread", "A6M60 drawing"],
     ["A6-400RS drive", "170 × 150 × 40", "StepperOnline"], ["LVYUAN 800 W converter", "215 × 180 × 180, 3 kg", "Amazon listing"],
-    ["17HE19-2004S", "42.3² × 48, Ø5 D × 24, M3 on 31", "datasheet"], ["Attachment (D)", "16.2 block, 5 mm D hole 10.5 deep", "your STL"],
+    ["17HE19-2004S", "42.3² × 48, Ø5 D × 24, M3 on 31", "datasheet"], ["Attachment (NEMA, D)", "16.2 block, 5 mm D hole 10.5 deep", "your STL"],
     ["Cube centre height", `${J.Hc} mm`, "computed"], ["Servo flange from cube centre", `${J.servo_face} mm`, "computed"],
     ["NEMA face from cube centre", `${J.nema_face} mm`, "computed"], ["Posts", `${J.post_len} mm at ±${J.post_xy}`, "computed"],
     ["TB6600", "96 × 71 × 37", "ASSUMED"], ["Joystick module holes", "26.5 × 20, M3", "ASSUMED"],
@@ -421,11 +443,13 @@ function update() {
   G.printed.visible = $("gPrinted").checked;
   G.platform.visible = $("gPlatform").checked;
   G.elec.visible = $("gElec").checked;
-  G.wires.visible = $("gWires").checked && ex === 0 && lift === 0;
+  G.wires.visible = $("gWires").checked && ex === 0 && lift === 0 && $("gSides").checked;
+  for (const o of sides) o.visible = $("gSides").checked;
+  for (const o of sideLabels) o.visible = $("gSides").checked;
   G.labels.visible = $("gLabels").checked;
   labelRenderer.domElement.style.display = G.labels.visible ? "" : "none";
 }
-for (const id of ["explode", "lift", "gCube", "gSweep", "gDrive", "gMotors", "gPrinted", "gPlatform", "gElec", "gWires", "gLabels"])
+for (const id of ["explode", "lift", "gCube", "gSweep", "gDrive", "gMotors", "gPrinted", "gSides", "gPlatform", "gElec", "gWires", "gLabels"])
   $(id).addEventListener("input", update);
 
 function resize() {

@@ -7,6 +7,7 @@
 // Centres hold 4 magnets (N S N S); the core holds 2 Hall sensors under each centre.
 
 part = "assembly";   // assembly | core_half_a | core_half_b | centre | centre_cap | edge | corner | tile
+                      // one-side sensor test: test_base (replaces the core and the 2 lower layers)
                       // in place, for the viewer: core_full | centre_raw | edge_raw | corner_raw
 
 // ---------- main sizes (mm) ----------
@@ -29,6 +30,9 @@ insert_depth = 6.5;
 sensor_r     = 5.8;   // Hall sensors: distance from the axis (same as magnet_r)
 sensor_w     = 3.4;   // pocket for a TO-92 "UA" Hall sensor (e.g. US1881): 4.06 x 3.0 x 1.52 mm body,
 sensor_l     = 4.4;   // lying flat with its marked face up towards the magnets; legs bend down into the core
+sensor_skin  = 1.65;  // core wall over the middle of the pocket; the round core thins it to 0.8 mm at the outer corners
+leg_relief   = 1.2;   // extra pocket width on the outer side, below the body, where the legs bend down
+leg_drop     = 0.6;   // the relief starts this far below the sensor's marked face
 sensor_angles = [-22.5, 112.5];   // A and B: 135 deg apart = electrically 45 deg (B reads inverted), leaves room for TO-92
 
 // ---------- centre ----------
@@ -108,7 +112,7 @@ module centre_cap() {
     }
 }
 
-module core_full() {
+module core_full(axes = axes) {
     r_out = R0 - g/2;
     r_in  = r_out - core_wall;
     zi = sqrt(r_in * r_in - sensor_r * sensor_r);
@@ -125,10 +129,14 @@ module core_full() {
             translate([0,0,r_out - insert_depth]) cylinder(d = insert_d, h = 10);   // heat-set insert
             translate([0,0,12.5]) cylinder(d = screw_d, h = R0);                    // room for the screw tip below the insert
             translate([0,0,8]) cylinder(d = 1.6, h = R0);                          // wire to insert (charging contact)
-            // 2 Hall sensor pockets, each 22.5 deg from a magnet at rest, 1 mm wall left towards the centre
-            for (s = sensor_angles) rotate([0,0,s])
-                translate([sensor_r, 0, ((zi - 2) + (zo - 1)) / 2])
-                    cube([sensor_w, sensor_l, (zo - 1) - (zi - 2)], center = true);
+            // 2 Hall sensor pockets, each 22.5 deg from a magnet at rest, sensor_skin of wall left towards the centre.
+            // Legs point away from the screw and bend down through the relief.
+            for (s = sensor_angles) rotate([0,0,s]) {
+                translate([sensor_r - sensor_w/2, -sensor_l/2, zi - 2])
+                    cube([sensor_w, sensor_l, (zo - sensor_skin) - (zi - 2)]);
+                translate([sensor_r, -sensor_l/2, zi - 3])
+                    cube([sensor_w/2 + leg_relief, sensor_l, (zo - sensor_skin - leg_drop) - (zi - 3)]);
+            }
         }
     }
 }
@@ -137,6 +145,45 @@ module core_full() {
 module halfspace() { rotate(a = 54.7356, v = [-1,1,0]) translate([-BIG/2, -BIG/2, 0]) cube(BIG); }
 module core_half_a() { rotate(a = -54.7356, v = [-1,1,0]) intersection() { core_full(); halfspace(); } }
 module core_half_b() { rotate([180,0,0]) rotate(a = -54.7356, v = [-1,1,0]) difference() { core_full(); halfspace(); } }
+
+// One-side test: the +Z part of the core (same boss, insert and sensor pockets) on a fixed block shaped like the
+// two lower layers, so 1 centre + 4 edges + 4 corners turn on it like the U side. Open underneath for wiring.
+// The block goes base_drop lower than the core's middle. There is no battery in the test, so the ESP32-S3 Super Mini
+// sits in a bay on the -X side (taped to the bay's ceiling, USB-C facing out) and is powered through a USB-C opening.
+base_drop = 10;
+bay_w     = 20;    // Super Mini is 22.5 x 18 mm
+bay_end   = 44;    // the board's USB end stops here; the outer wall is H - bay_end thick
+usb_w     = 14;    // room for the plastic body of a USB-C plug
+module base_wiring() {
+    translate([0, -5, -base_drop - 1]) cube([BIG, 10, base_drop + 5]);                      // wire channel, +X side
+    translate([-bay_end, -bay_w/2, -base_drop - 1]) cube([bay_end - 10, bay_w, base_drop + 1]);   // board bay, -X side
+    translate([-BIG, -usb_w/2, -base_drop - 1]) cube([BIG - 40, usb_w, base_drop + 2]);     // USB-C plug opening
+}
+module test_base() {
+    module above(z) { translate([0, 0, z]) translate([-BIG/2, -BIG/2, 0]) cube(BIG); }
+    module below(z) { translate([0, 0, z - BIG]) cylinder(r = BIG, h = BIG); }
+    difference() {
+        intersection() {
+            outer_shape();
+            above(-base_drop);
+            union() {
+                below(c - g/2);
+                difference() { below(b - g/2); sphere(R1 + g/2); }
+                difference() { below(a - g/2); sphere(R2 + g/2); }
+            }
+        }
+        sphere(R0 - g/2 - core_wall);
+        translate([0, 0, -base_drop - 1]) cylinder(r = R0 - g/2 - core_wall, h = base_drop + 1);
+        base_wiring();
+        for (i = [0, 1], n = [0:i]) rotate([0, 0, sensor_angles[1 - i] + 8 * (n - i/2)])   // underneath: 1 dot = A, 2 dots = B
+            translate([22, 0, -base_drop - 1]) cylinder(d = 2, h = 2.5);
+    }
+    difference() {
+        intersection() { core_full([axes[0]]); above(0); }
+        base_wiring();
+    }
+}
+module test_base_print() { translate([0, 0, base_drop]) test_base(); }
 
 module tile() {
     s = S/3 - 2;
@@ -163,6 +210,7 @@ if (part == "centre_cap")  centre_cap();
 if (part == "edge")        edge_print();
 if (part == "corner")      corner_print();
 if (part == "tile")        tile();
+if (part == "test_base")   test_base_print();
 if (part == "core_full")   core_full();
 if (part == "centre_raw")  centre();
 if (part == "edge_raw")    piece_raw([1,1,0]);

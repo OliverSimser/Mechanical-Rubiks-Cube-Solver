@@ -8,7 +8,7 @@ S = 100; H = S / 2; a = S / 6; b = 14; c = 9
 R0, R1, R2 = 20, 32, 40
 g = 0.35; centre_lift = 1.0
 core_wall = 2.4; boss_r = 3.6; insert_d = 4.0; insert_depth = 6.5
-sensor_r = 5.8; sensor_w = 3.4; sensor_l = 4.4; sensor_angles = [-22.5, 112.5]
+sensor_r = 5.8; sensor_w = 3.4; sensor_l = 4.4; sensor_skin = 1.65; leg_relief = 1.2; leg_drop = 0.6; sensor_angles = [-22.5, 112.5]
 magnet_d = 4.2; magnet_h = 2.2; magnet_r = 5.8
 screw_d = 3.4; bore_d = 8; bore_floor = 30.5; cap_d = 14; cap_h = 2.5
 round_sphere = 0.92 * H * math.sqrt(3); round_cyl = 0.97 * H * math.sqrt(2)
@@ -111,13 +111,18 @@ r_out = R0 - g / 2; r_in = r_out - core_wall
 zi = math.sqrt(r_in ** 2 - sensor_r ** 2); zo = math.sqrt(r_out ** 2 - sensor_r ** 2)
 check("pocket width vs sensor body 3.0 mm", sensor_w - SENSOR[1], 0.2)
 check("pocket length vs sensor body 4.06 mm", sensor_l - SENSOR[0], 0.2)
-check("pocket depth vs sensor thickness 1.52 mm", (zo - 1) - (zi - 2) - SENSOR[2], 0.5)
+check("pocket depth vs sensor thickness 1.52 mm", (zo - sensor_skin) - (zi - 2) - SENSOR[2], 0.5)
+def skin(x, y, z): return r_out - math.sqrt(x * x + y * y + z * z)
+check("thinnest wall over the pocket (outer corner)", skin(sensor_r + sensor_w / 2, sensor_l / 2, zo - sensor_skin), 0.8)
+check("thinnest wall over the leg relief", skin(sensor_r + sensor_w / 2 + leg_relief, sensor_l / 2, zo - sensor_skin - leg_drop), 0.8)
+check("room beside the body to bend the legs down", sensor_w - SENSOR[1] + leg_relief, 1.2)
 check("pocket to screw boss (wall)", sensor_r - sensor_w / 2 - boss_r, 0.3)
 chord = 2 * sensor_r * math.sin(math.radians(abs(sensor_angles[1] - sensor_angles[0]) / 2))
 check("gap between sensors A and B", chord - SENSOR[0], 3.0)
-gap_air = (R0 + g / 2 + centre_lift) - r_out
-check("sensor face to magnet (1 mm core wall + air gap)", 1 + gap_air, 1.5)
-check("sensor face to magnet, upper limit for >= 20 mT", 1 + gap_air, 3.5, "max")
+magnet_face = math.sqrt((R0 + g / 2 + centre_lift) ** 2 - magnet_r ** 2) + magnet_h - MAGNET[1]
+sensor_gap = magnet_face - (zo - sensor_skin)
+check("sensor face to magnet (core wall + air gap)", sensor_gap, 1.5)
+check("sensor face to magnet, upper limit for >= 20 mT", sensor_gap, 3.5, "max")
 
 print("5. Screw, spring, washer and heat-set insert (M3 x 25)")
 insert_top = r_out

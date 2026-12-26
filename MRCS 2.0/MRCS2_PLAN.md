@@ -47,7 +47,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 - Add a **120 Ω resistor** on the last drive in the RS485 chain.
 
 ### The smart cube
-- **Cube:** a **MoYu RS3M V5** (magnetic) with 3D-printed insides. Avoid GAN cubes, because their tension nuts are in the way.
+- **Cube:** a big **100 mm fully 3D-printed cube** (`SmartCubeDesign/smart_cube.scad`), not a modified store-bought one.
 - **Sensors:** 2 Hall effect sensors (US1881 "latch" type) per face and small magnets, so the cube can tell which face turned and which way.
 - **Brain:** an ESP32-S3 Mini inside the cube sends each move over Bluetooth.
 - **Battery:** a small LiPo, but **only after** the one-face test works.

@@ -74,17 +74,15 @@ check("top plate bosses to side bracket plates (sideways)", J["bracket_front"] -
 check("top plate bosses to the top layer sweep (radius 39.2)", (J["post_xy"] - J["boss_w"] / 2) * math.sqrt(2) - R_sweep, 5)
 check("top plate above the turning layers", J["top_plate_z"] - (Hc + R_sweep), 5)
 check("top plate above the D attachment block", J["top_plate_z"] - (Hc + J["att_outer"]), 5)
-check("length of the side servo body resting on the block", J["saddle_x1"] - J["saddle_x0"], 25)
-check("weight of the servo sits over the block (centre of its body to the block's end)", J["saddle_x1"] - (J["servo_face"] + (J["servo_len"] - 3) / 2), 5)
-bolt_z = Hc - 35 * math.sqrt(0.5) - 4.25                        # underside of a lower flange bolt head
-check("room under the lower flange bolts, 5 mm behind the flange", bolt_z - (J["saddle_top"] - J["bolt_cut"] + FLANGE_T + 5), 10)
+check("length of the side servo body resting on the block", J["foot_rear"] - J["saddle_x0"], 45)
+check("weight of the servo sits over the block (centre of its body to the block's end)", J["foot_rear"] - (J["servo_face"] + (J["servo_len"] - 3) / 2), 5)
+check("lower flange bolt heads beside the block, not over it", (35 * math.sqrt(0.5) - 4.25) - J["block_w"] / 2, 0.3)
 check("foot screw holes to the block (screwdriver room)", J["foot_hole_y"] - J["block_w"] / 2, 10)
 check("foot screw holes to the edge of the foot", J["wing2"] - J["foot_hole_y"] - 2.75, 5)
 check("wide feet of neighbouring brackets apart", (J["servo_face"] + J["wing2"] - J["wing"] - J["wing2"]) * math.sqrt(2), 15)
 gap = (Hc - J["servo_sq"] / 2) - J["saddle_top"]
 check("saddle under the side servo body (pad gap, min)", gap, 0.2)
 check("saddle under the side servo body (pad gap, max)", gap, 1.0, less=True)
-check("saddle starts behind the flange bolt heads", J["saddle_x0"] - (J["servo_face"] + FLANGE_T), 5)
 check("lock wedge sits above the platform when it first touches", J["wedge_raise"], 2)
 
 # footprints on the platform (x0, x1, y0, y1)

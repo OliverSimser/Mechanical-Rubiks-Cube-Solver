@@ -46,7 +46,7 @@ uint16_t servoAccelMs = 100;                          // C11.0A / C11.0C: time t
 uint32_t turnGapMs = 400;                             // pause after every move before the next one starts
 const uint16_t TORQUE_LIMIT = 1000;                   // 0.1 % of rated (1.27 N·m): 1000 = 1.27 N·m, max ~1570 = 2 N·m
 const uint32_t MOVE_TIMEOUT_MS = 1500;                // on top of the expected move time
-const uint8_t COIN_BIT = 1;                           // U40.05 bit of DO2 (default function: position reached)
+const uint8_t COIN_BIT = 1;                           // U40.05 bit of DO2 (default: position reached); reads 0 when reached
 const int32_t POS_TOLERANCE = 20;                     // counts (0.7°) from the target to count a move as done
 
 // ---------- D stepper (slow on purpose: it only mirrors scrambles) ----------
@@ -337,7 +337,7 @@ bool servoReached(int face) {
   uint16_t dout;
   int32_t pos;
   return mbRead32(SERVO_ADDR[face], Reg::POSITION, pos, 1) && abs(pos - servoTarget) <= POS_TOLERANCE
-      && mbRead16(SERVO_ADDR[face], Reg::DO_STATUS, dout, 1) && (dout >> COIN_BIT & 1);
+      && mbRead16(SERVO_ADDR[face], Reg::DO_STATUS, dout, 1) && !(dout >> COIN_BIT & 1);
 }
 
 void startMove(const Move &m) {

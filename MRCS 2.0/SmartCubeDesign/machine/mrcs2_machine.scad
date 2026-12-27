@@ -34,7 +34,7 @@ att_hole = 10.5;    // depth of the 5 mm D hole
 // Fits: [bore diameter, keyway width, keyway top measured from the shaft axis]. Print fit_test first: 1, 2 or 3 dots.
 // Measured shaft: 13.95 mm, 15.9 over the key, key 4.98 wide = the drawing's 14 / 16 / 5.  1 = tight   2 = normal   3 = loose
 drive_fits = [[14.1, 5.1, 9.1], [14.2, 5.2, 9.2], [14.4, 5.4, 9.3]];
-drive_fit = 2;
+drive_final = [14.3, 5.3, 9.25];   // used for servo_drive: on the real shaft ring 2 was a bit too tight and ring 3 too loose; the clamp takes up the rest
 mouth = 1;          // 45 deg lead-in at the motor end (also clears the squashed first layer)
 skin = 0.4;         // print only: closes the M5 hole so the bore ceiling can bridge; push it out afterwards
 drive_bite = 26;    // length of servo shaft inside the part
@@ -182,7 +182,7 @@ module servo_drive(print = false) {
     }
     translate([0, 0, half - 9.5]) cylinder(d = 9, h = wall_end - half + 9.5);      // cube screw head, then the M5 x 20 head
     translate([0, 0, wall_end - 1]) cylinder(d = m5, h = 1 + wall_t + (print ? -skin : 0.01));
-    translate([0, 0, shaft_end]) shaft_hole(drive_fits[drive_fit - 1], drive_bite);
+    translate([0, 0, shaft_end]) shaft_hole(drive_final, drive_bite);
     // clamp: 1.5 mm slit opposite the key, closed by an M3 x 12 screw + nut
     translate([-0.75, -drive_od / 2 - 1, shaft_end + 6]) cube([1.5, drive_od / 2 + 1 - (shaft_d / 2 - 0.5), drive_bite]);
     translate([0, -11, drive_end - 7]) rotate([0, 90, 0]) {
@@ -420,7 +420,7 @@ else if (part == "info") echo(str("{",
   ",\"neck_d\":", neck_d, ",\"neck_end\":", neck_end, ",\"drive_od\":", drive_od, ",\"drive_end\":", drive_end,
   ",\"shaft_end\":", shaft_end, ",\"drive_bite\":", drive_bite, ",\"wall_end\":", wall_end, ",\"wall_t\":", wall_t, ",\"blk_l\":", blk_l, ",\"blk_hole_l\":", blk_hole_l,
   ",\"servo_face\":", servo_face, ",\"servo_sq\":", servo_sq, ",\"servo_len\":", servo_len, ",\"spigot_h\":", spigot_h, ",\"spigot_d\":", spigot_d,
-  ",\"shaft_d\":", shaft_d, ",\"key_w\":", key_w, ",\"drive_fits\":", drive_fits, ",\"drive_fit\":", drive_fit,
+  ",\"shaft_d\":", shaft_d, ",\"key_w\":", key_w, ",\"drive_fits\":", drive_fits, ",\"drive_final\":", drive_final,
   ",\"shaft_l\":", shaft_l, ",\"key_top\":", key_top, ",\"key_l\":", key_l, ",\"shaft_tap\":", shaft_tap,
   ",\"nema_face\":", nema_face, ",\"nema_sq\":", nema_sq, ",\"nema_len\":", nema_len,
   ",\"bracket_front\":", bracket_front, ",\"plate_t\":", plate_t, ",\"bracket_w\":", bracket_w, ",\"wing\":", wing, ",\"wing2\":", wing2, ",\"foot_hole_y\":", foot_hole_y, ",\"foot_holes\":", foot_holes, ",\"block_w\":", block_w,

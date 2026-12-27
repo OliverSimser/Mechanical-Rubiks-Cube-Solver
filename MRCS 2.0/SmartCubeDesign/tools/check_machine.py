@@ -123,7 +123,7 @@ print(f"   platform: {pl[1] - pl[0]} x {pl[3] - pl[2]} mm")
 print("3. Shaft engagement and loading the cube")
 block = 8.5   # depth of the 16.2 mm block inside the cube centre
 check("servo shaft inside servo_drive", J["drive_bite"], 20)
-bore, slot, top = J["drive_fits"][J["drive_fit"] - 1]
+bore, slot, top = J["drive_final"]
 check("servo_drive bore over the shaft", bore - J["shaft_d"], 0.1)
 check("servo_drive slot over the key (width)", slot - J["key_w"], 0.1)
 check("servo_drive slot over the key (height)", top - (J["key_top"] - J["shaft_d"] / 2), 0.1)
@@ -167,7 +167,7 @@ check("cradle leg bending stress at peak torque", legF * J["crad_z"] / (8 * J["c
 check("servo flange bolt shear at peak torque (4 x M5 on Ø70)", 4.45 / (4 * 0.035), 500, "N", less=True)
 
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
-for name in ("fit_test", "servo_drive", "servo_drive_fit1", "servo_drive_fit3", "cube_attachment", "servo_bracket", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
+for name in ("fit_test", "servo_drive", "cube_attachment", "servo_bracket", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
              "top_post", "top_plate", "control_console", "drive_spacer"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)

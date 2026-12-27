@@ -13,7 +13,7 @@ const STEPS = [
   ["Motor", "Power off and unplugged. Wipe the oil off the shaft. Leave the square key in its slot."],
   ["Slide on", "Line the part's square slot up with the key and push it down by hand until it stops on the shaft tip. Don't hammer it."],
   ["M5 screw", "Drop an M5 × 20 socket screw down the hole in the cube end and tighten it into the shaft with a 4 mm hex key. No washer: it doesn't fit. Snug only, PLA cracks."],
-  ["Clamp", "Push an M3 nut into the six-sided pocket, put an M3 × 12 screw in from the other side, and tighten until the slit just starts to close (2.5 mm hex key)."],
+  ["Clamp", "Push an M3 nut into the six-sided pocket, put an M3 × 12 screw in from the other side, and tighten until the part no longer wiggles on the key, then stop (2.5 mm hex key). To take the part off, undo both screws first."],
   ["Cube", "The square end goes into the hollow centre of the normal 55.5 mm cube (centre cap off)."],
 ];
 
@@ -25,9 +25,9 @@ $("panel").innerHTML = `<details open>
   <label><input id="old" type="checkbox"> <span style="color:#ff5d8f">&#9632;</span> Your old attachment laid over it (cube ends lined up)</label>
   <label><input id="dims" type="checkbox" checked> Labels</label>
   <h4 style="margin:10px 0 2px">Which file to print</h4>
-  Print <a href="${P}print/fit_test.stl">fit_test.stl</a> first: three small rings marked with dots. Use the tightest one that slides on over the key by hand.
-  Your shaft: 13.95 mm, 15.9 over the key, key 4.98 wide.
+  Print <a href="${P}print/servo_drive.stl">servo_drive.stl</a>. Its hole is halfway between ring 2 (a bit too tight on your shaft) and ring 3 (too loose).
   <table id="fits"></table>
+  It should slide on with a firm push by hand. The clamp screw then takes up the last bit of play.
   <h4 style="margin:10px 0 2px">How deep it goes</h4>
   <div id="depth"></div>
   <h4 style="margin:10px 0 2px">PLA print settings (0.4 mm nozzle)</h4>
@@ -183,9 +183,9 @@ function build(J, full, cut, oldPart) {
     [label(`${J.drive_bite} mm of shaft inside the part`, [16, -4, up(J.drive_end) + 5], part), s => s === 2 || s === 4],
   ];
 
-  $("fits").innerHTML = "<tr><td><b>Dots</b></td><td><b>Fit</b></td><td><b>File</b></td></tr>" + [
-    [1, "tight", "servo_drive_fit1"], [2, "normal: start here", "servo_drive"], [3, "loose", "servo_drive_fit3"],
-  ].map(([n, t, f]) => `<tr><td>${"●".repeat(n)}</td><td>${t}<br>hole Ø${J.drive_fits[n - 1][0]}, slot ${J.drive_fits[n - 1][1]}</td><td><a href="${P}print/${f}.stl">${f}</a></td></tr>`).join("");
+  const f = v => `Ø${v[0]}, slot ${v[1]}`;
+  $("fits").innerHTML = [["Ring 2", f(J.drive_fits[1])], ["<b>servo_drive</b>", `<b>${f(J.drive_final)}</b>`], ["Ring 3", f(J.drive_fits[2])], ["Your shaft", "Ø13.95, key 4.98"]]
+    .map(([a, b]) => `<tr><td>${a}</td><td>${b} mm</td></tr>`).join("");
   $("depth").innerHTML = `The part covers <b>${J.drive_bite} mm</b> of the shaft and stops ${J.servo_face - J.spigot_h - J.drive_end} mm above the dark motor face, ` +
     `so it uses all the length there is (motor drawing, manual p. 349). The square key is only the first ${J.key_l} mm; below it the clamp grips the round shaft.`;
 

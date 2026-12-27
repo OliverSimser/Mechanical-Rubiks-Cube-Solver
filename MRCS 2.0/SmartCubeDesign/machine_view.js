@@ -87,7 +87,7 @@ $("notes").innerHTML = `
 <li><b>Set the drive's torque limit to about 2 N·m.</b> It protects the cube too.</li>
 <li><b>Key:</b> comes fitted to the motor (5 × 5 mm). If you lose one: 5 × 5 × 20 mm parallel key (DIN 6885 A).</li>
 <li><b>Fit:</b> slide it on over the key, put an M5 × 20 socket screw (no washer, it does not fit the 9 mm hole) down the cube end into the shaft's M5 thread, tighten the
-  M3 × 12 clamp screw. Print <code>fit_test.stl</code> first to pick the fit: see the <a href="#attach">Motor attachment</a> tab.</li>
+  M3 × 12 clamp screw. The bore is set from your ring test: see the <a href="#attach">Motor attachment</a> tab.</li>
 <li><b>Fallback if it wears:</b> a rigid clamp coupling 14 → 8 mm (about Ø25 × 30) + 8 mm shaft. The old "assumed coupling" (Ø26 × 30)
   was that bought part, not the motor shaft. The motor shaft (Ø14 × 30, 5 mm key, M5 × 10 thread) is from the datasheet.</li>
 </ul>

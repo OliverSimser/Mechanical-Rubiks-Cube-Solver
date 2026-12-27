@@ -40,10 +40,4 @@ foreach ($j in $jobs) {
   $ok = (Test-Path $out) -and ((Get-Item $out).Length -gt 1000)
   "{0,-6} {1,-16} {2,6:N0} s  {3}" -f $j[0], $j[1], ((Get-Date) - $t0).TotalSeconds, $(if ($ok) { "OK" } else { "FAILED" }) | Out-File -Append $log
 }
-# the other two shaft fits (fit_test tells you which one to print)
-foreach ($n in 1, 3) {
-  $out = Join-Path $outDir "print\servo_drive_fit$n.stl"
-  Start-Process -FilePath $scad -ArgumentList @("-o", "`"$out`"", "-D", "part=\`"servo_drive\`"", "-D", "drive_fit=$n", "`"$model`"") `
-    -NoNewWindow -Wait -RedirectStandardError (Join-Path $outDir "last_openscad.txt")
-}
 "done $(Get-Date)" | Out-File -Append $log

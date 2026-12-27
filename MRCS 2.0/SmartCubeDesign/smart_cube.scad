@@ -33,10 +33,12 @@ sensor_l     = 4.4;   // lying flat with its marked face up towards the magnets;
 sensor_skin  = 1.65;  // core wall over the middle of the pocket; the round core thins it to 0.8 mm at the outer corners
 leg_relief   = 1.2;   // extra pocket width on the outer side, below the body, where the legs bend down
 leg_drop     = 0.6;   // the relief starts this far below the sensor's marked face
+sensor_grip  = 3.95;  // between the ribs that hold the 4.06 mm wide body (print holder_test, then set this)
 sensor_angles = [-22.5, 112.5];   // A and B: 135 deg apart = electrically 45 deg (B reads inverted), leaves room for TO-92
 
 // ---------- centre ----------
-magnet_d   = 4.2;     // 4 x 2 mm disc magnets (3.2 for 3 x 2 mm)
+magnet_d   = 4.4;     // pocket for 4 x 2 mm disc magnets; only the ribs touch the magnet
+magnet_grip = 3.9;    // circle between the 4 ribs: the magnet is pushed in and stays (print holder_test, then set this)
 magnet_h   = 2.2;     // magnet thickness + 0.2 so the magnet sits flush with the underside
 magnet_r   = 5.8;     // keeps a 0.9 mm wall to the side of the centre's foot and 2 mm to the screw hole
 screw_d    = 3.4;     // M3 clearance
@@ -92,6 +94,36 @@ module piece_raw(t) {
     }
 }
 
+// ---------- push-fit holders ----------
+// Hole for one magnet: opening at z = 0, bottom at z = magnet_h. 4 ribs grip it; the first 0.6 mm is rib-free so it starts straight.
+module magnet_pocket(grip) {
+    difference() {
+        translate([0, 0, -1]) cylinder(d = magnet_d, h = magnet_h + 1);
+        for (a = [45:90:315]) rotate(a) translate([grip/2, -0.4, 0.6]) cube([2, 0.8, magnet_h]);
+    }
+}
+// Hole for one Hall sensor: its marked face goes against z = 0, the body hangs down, legs towards +x. 2 ribs per side grip it.
+module sensor_pocket(grip, depth) {
+    difference() {
+        translate([-sensor_w/2, -sensor_l/2, -depth]) cube([sensor_w, sensor_l, depth]);
+        for (x = [-0.9, 0.7], s = [-1, 1]) translate([x, s > 0 ? grip/2 : -grip/2 - 2, -1.7]) cube([0.7, 2, 2]);
+    }
+    translate([0, -sensor_l/2, -depth]) cube([sensor_w/2 + leg_relief, sensor_l, depth - leg_drop]);   // legs bend down here
+}
+// Try-out block: 3 magnet holes and 3 sensor holes, tight to loose (1, 2, 3 dots).
+magnet_grips = [3.8, 3.9, 4.0];
+sensor_grips = [3.85, 3.95, 4.05];
+module holder_test() {
+    difference() {
+        translate([-6, -6, 0]) cube([36, 23, 6]);
+        for (i = [0:2]) translate([i * 12, 0, 0]) {
+            translate([0, 0, 6]) mirror([0, 0, 1]) magnet_pocket(magnet_grips[i]);
+            translate([0, 10, 6 - 2.4]) mirror([0, 0, 1]) sensor_pocket(sensor_grips[i], 3);
+            for (n = [0:i]) translate([2 * (n - i/2), 5, 5.4]) cylinder(d = 1.2, h = 2);
+        }
+    }
+}
+
 // ---------- parts ----------
 module centre() {   // built on +Z
     zb = sqrt(pow(R0 + g/2 + centre_lift, 2) - magnet_r * magnet_r);   // underside of the plug at the magnets
@@ -101,7 +133,7 @@ module centre() {   // built on +Z
         translate([0,0,bore_floor]) cylinder(d = bore_d, h = BIG);
         translate([0,0,H - cap_h]) cylinder(d = cap_d + 0.3, h = 10);
         // 4 magnet pockets, open towards the core. Insert them N, S, N, S going round.
-        for (k = [0:3]) rotate([0,0,90*k]) translate([magnet_r, 0, zb - 1]) cylinder(d = magnet_d, h = magnet_h + 1);
+        for (k = [0:3]) rotate([0,0,90*k]) translate([magnet_r, 0, zb]) magnet_pocket(magnet_grip);
     }
 }
 
@@ -122,7 +154,10 @@ module core_full(axes = axes) {
             sphere(r_out);
             union() {
                 shell(r_in, r_out);
-                for (r = axes) rotate(r) translate([0,0,12]) cylinder(r = boss_r, h = R0);
+                for (r = axes) rotate(r) translate([0,0,12]) {
+                    cylinder(r = boss_r, h = R0);
+                    cylinder(r1 = boss_r, r2 = boss_r + 8, h = 8);   // solid cone round the boss: walls for the sensor holders
+                }
             }
         }
         for (r = axes) rotate(r) {
@@ -132,10 +167,7 @@ module core_full(axes = axes) {
             // 2 Hall sensor pockets, each 22.5 deg from a magnet at rest, sensor_skin of wall left towards the centre.
             // Legs point away from the screw and bend down through the relief.
             for (s = sensor_angles) rotate([0,0,s]) {
-                translate([sensor_r - sensor_w/2, -sensor_l/2, zi - 2])
-                    cube([sensor_w, sensor_l, (zo - sensor_skin) - (zi - 2)]);
-                translate([sensor_r, -sensor_l/2, zi - 3])
-                    cube([sensor_w/2 + leg_relief, sensor_l, (zo - sensor_skin - leg_drop) - (zi - 3)]);
+                translate([sensor_r, 0, zo - sensor_skin]) sensor_pocket(sensor_grip, 7);
             }
         }
     }
@@ -182,6 +214,7 @@ module test_base() {
         intersection() { core_full([axes[0]]); above(0); }
         base_wiring();
     }
+    translate([0, 0, -base_drop]) cylinder(r = boss_r, h = base_drop + 12.01);   // pillar under the screw boss: no supports needed
 }
 module test_base_print() { translate([0, 0, base_drop]) test_base(); }
 
@@ -210,6 +243,7 @@ if (part == "centre_cap")  centre_cap();
 if (part == "edge")        edge_print();
 if (part == "corner")      corner_print();
 if (part == "tile")        tile();
+if (part == "holder_test") holder_test();
 if (part == "test_base")   test_base_print();
 if (part == "core_full")   core_full();
 if (part == "centre_raw")  centre();

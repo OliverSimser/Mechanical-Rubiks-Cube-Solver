@@ -169,6 +169,24 @@ module cube_block() {
   polygon([[a, -b], [a, b], [b, a], [-b, a], [-a, b], [-a, -b], [-b, -a], [b, -a]]);
 }
 
+// Three cube ends to try in a cube's centre piece, marked 1, 2 and 3 dots: every side of the block moved out by cube_grow.
+// The first one (16.18 wide, used in servo_drive) turned 2-4 degrees in the cube before it gripped.
+cube_grow = [0.1, 0.2, 0.3];
+module cube_fit_test() {
+  neck = 4;  grip = 6;
+  for (i = [0:2]) translate([0, i * 26, 0]) difference() {
+    union() {
+      translate([-20, -10, 0]) cube([40, 20, grip]);
+      translate([0, 0, grip]) linear_extrude(neck + blk_l - 1.5) offset(delta = cube_grow[i]) cube_block();
+      hull() {                                             // slimmer tip, so it starts easily
+        translate([0, 0, grip + neck + blk_l - 1.51]) linear_extrude(0.01) offset(delta = cube_grow[i]) cube_block();
+        translate([0, 0, grip + neck + blk_l - 0.01]) linear_extrude(0.01) offset(delta = -0.2) cube_block();
+      }
+    }
+    translate([0, 0, -1]) cylinder(d = 9, h = 40);         // room for the cube's screw head
+    for (k = [0:i]) translate([15, (k - i / 2) * 4, grip - 0.8]) cylinder(d = 2, h = 2);
+  }
+}
 module servo_drive(print = false) {
   difference() {
     union() {
@@ -391,6 +409,7 @@ module assembly() {
 if (part == "assembly") assembly();
 else if (part == "servo_drive") translate([0, 0, drive_end]) rotate([180, 0, 0]) servo_drive(true);      // motor end down
 else if (part == "fit_test") fit_test();
+else if (part == "cube_fit_test") cube_fit_test();
 else if (part == "servo_bracket") translate([0, 0, -bracket_front]) rotate([0, -90, 0]) servo_bracket();  // plate face down
 else if (part == "bracket_stop") translate([0, 0, 25]) rotate([90, 0, 0]) translate([-stop_x, 0, 0]) bracket_stop();   // on its side
 else if (part == "lock_wedge") translate([0, 0, 20]) rotate([90, 0, 0]) translate([-foot_rear, 0, -wedge_raise]) lock_wedge();

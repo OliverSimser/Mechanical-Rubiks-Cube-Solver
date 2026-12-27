@@ -1,4 +1,4 @@
-// MRCS 2.0 – first 90 degree test of ONE A6-400RS servo over RS485 (Modbus RTU). No Bluetooth, no solver.
+// MRCS 2.0 – 90 degree test of ONE or TWO A6-400RS servos over RS485 (Modbus RTU). No Bluetooth, no solver.
 // Works on a regular ESP32 (board "ESP32 Dev Module") and on an ESP32-S3 ("ESP32S3 Dev Module").
 // Serial Monitor: 115200 baud, line ending "New Line".
 //
@@ -6,21 +6,31 @@
 //                       regular ESP32   ESP32-S3
 //   module DI (or RXD)     GPIO33        GPIO41
 //   module RO (or TXD)     GPIO32        GPIO42
-//   module A+ -> drive CN3 pin 4,  B- -> pin 5,  GND -> pin 8
+//   module A+ -> motor 1's drive CN3 pin 4,  B- -> pin 5,  GND -> pin 8
+//   second drive: a normal straight ethernet cable from drive 1's CN4 to drive 2's CN3
 //
-// The motor stays free until you type "on". It starts slow; get +90 and -90 working before speeding up.
-// Commands: status, on, off, +90, -90
-//   speed <rpm>    10-3000    (starts at 60)
-//   accel <ms>     3-1000     time to go from 0 to 1000 rpm (starts at 200; lower = harder)
-//   torque <%>     10-150     limit, % of the motor's rated torque (starts at 30)
-//   stiff <n>      1-22       how hard the drive holds position (drive default 12); go back down if it buzzes
-//   ff <%>         0-100      speed feedforward (starts at 0); lower it if trace goes past 90
-//   tff <%>        0-50       torque feedforward (starts at 0)
-//   trace          one +90 that also lists the angle over time
+// EACH DRIVE NEEDS ITS OWN NUMBER. New drives are all number 1, and then both motors obey the same command.
+// Once only: plug the ESP32's cable straight into the second drive's CN3 (link cable out), type "setid 2", then
+// put the cables back. The drive remembers it.
+//
+// Put the motor number in front: "1 trace", "2 stiff 15". Each motor keeps its own settings.
+// The motors stay free until you type "1 on" or "2 on". Get +90 and -90 working before speeding up.
+//   <m> on, off, status, +90, -90
+//   <m> speed <rpm>    10-3000    (starts at 60)
+//   <m> accel <ms>     3-1000     time to go from 0 to 1000 rpm (starts at 200; lower = harder)
+//   <m> torque <%>     10-150     limit, % of the motor's rated torque (starts at 30)
+//   <m> stiff <n>      1-22       how hard the drive holds position (drive default 12); go back down if it buzzes
+//   <m> ff <%>         0-100      speed feedforward (starts at 0); lower it if trace goes past 90
+//   <m> tff <%>        0-50       torque feedforward (starts at 0)
+//   <m> trace          one +90 that also lists the angle over time
+//   <m> repeat <n>     1-50       n times +90 then -90, and shows the highest bus voltage seen
+// Without a number:
+//   off            switches BOTH motors off
+//   status         shows both
+//   setid <1|2>    gives a drive its number; only ONE drive may be connected
+//   scan           looks for drives on both pin orders, all speeds and numbers 1-5, and keeps the pins and speed
 //   blink          sends data for 10 s: a data LED on the RS485 module should flicker
 //   loop           checks the ESP32 alone: first join the TX and RX pins with one wire, module unplugged
-//   scan           looks for the drive on both pin orders, all speeds and stations 1-5, and keeps what works
-//   repeat <n>     1-50       n times +90 then -90, and shows the highest bus voltage seen
 
 #include <Arduino.h>
 
@@ -30,14 +40,21 @@ int TX_PIN = 41, RX_PIN = 42;
 int TX_PIN = 33, RX_PIN = 32;   // order that worked with our module (found with scan)
 #endif
 
-uint8_t STATION = 1;                     // drive default (C0A.00); scan changes it if the drive answers elsewhere
 const int32_t COUNTS_PER_QUARTER = 2500; // drive default C00.02 = 10000 per turn
 const int32_t TOLERANCE = 20;            // counts, 0.7 degrees
-uint16_t rpm = 60, accelMs = 200, torquePercent = 30, stiffness = 12;
-uint16_t speedFf = 0, torqueFf = 0;      // feedforward, %: the drive pushes ahead of the move instead of catching up
 const uint16_t BUS_LIMIT = 3800;         // 0.1 V: stop here; normal is about 3400 (240 V x 1.41)
-uint16_t busMax = 0;                     // highest bus voltage read since the last command
-bool servoOn = false;
+
+struct Motor {
+  uint8_t station;                       // drive parameter C0A.00
+  uint16_t rpm = 60, accelMs = 200, torquePercent = 30, stiffness = 12;
+  uint16_t speedFf = 0, torqueFf = 0;    // feedforward, %: the drive pushes ahead of the move instead of catching up
+  uint16_t busMax = 0;                   // highest bus voltage read since the last command
+  bool on = false;
+  float lastMs = 0, lastOver = 0;        // last turn: time to within 0.7 deg, and overshoot in degrees
+  explicit Motor(uint8_t s) : station(s) {}
+};
+Motor motors[2] = {Motor(1), Motor(2)};
+Motor *m = &motors[0];                   // the motor the current command is for
 
 uint16_t crc16(const uint8_t *d, size_t n) {
   uint16_t crc = 0xFFFF;
@@ -67,30 +84,30 @@ bool transact(uint8_t *q, size_t qLen, uint8_t *r, size_t rLen) {
 }
 
 bool write16(uint16_t reg, uint16_t v) {
-  uint8_t q[8] = {STATION, 0x06, uint8_t(reg >> 8), uint8_t(reg), uint8_t(v >> 8), uint8_t(v)}, r[8];
+  uint8_t q[8] = {m->station, 0x06, uint8_t(reg >> 8), uint8_t(reg), uint8_t(v >> 8), uint8_t(v)}, r[8];
   bool ok = transact(q, 8, r, 8);
-  if (!ok) Serial.printf("  no valid answer writing register %04X\n", reg);
+  if (!ok) Serial.printf("  motor %u: no valid answer writing register %04X\n", m->station, reg);
   return ok;
 }
 
 bool write32(uint16_t reg, int32_t v) {   // low word first
   uint32_t u = v;
-  uint8_t q[13] = {STATION, 0x10, uint8_t(reg >> 8), uint8_t(reg), 0, 2, 4,
+  uint8_t q[13] = {m->station, 0x10, uint8_t(reg >> 8), uint8_t(reg), 0, 2, 4,
                    uint8_t(u >> 8), uint8_t(u), uint8_t(u >> 24), uint8_t(u >> 16)}, r[8];
   bool ok = transact(q, 13, r, 8);
-  if (!ok) Serial.printf("  no valid answer writing register %04X\n", reg);
+  if (!ok) Serial.printf("  motor %u: no valid answer writing register %04X\n", m->station, reg);
   return ok;
 }
 
 bool read16(uint16_t reg, uint16_t &v) {
-  uint8_t q[8] = {STATION, 0x03, uint8_t(reg >> 8), uint8_t(reg), 0, 1}, r[7];
+  uint8_t q[8] = {m->station, 0x03, uint8_t(reg >> 8), uint8_t(reg), 0, 1}, r[7];
   if (!transact(q, 8, r, 7)) return false;
   v = r[3] << 8 | r[4];
   return true;
 }
 
 bool read32(uint16_t reg, int32_t &v) {   // low word first
-  uint8_t q[8] = {STATION, 0x03, uint8_t(reg >> 8), uint8_t(reg), 0, 2}, r[9];
+  uint8_t q[8] = {m->station, 0x03, uint8_t(reg >> 8), uint8_t(reg), 0, 2}, r[9];
   if (!transact(q, 8, r, 9)) return false;
   v = int32_t(uint32_t(r[5]) << 24 | uint32_t(r[6]) << 16 | uint32_t(r[3]) << 8 | r[4]);
   return true;
@@ -101,9 +118,26 @@ void status() {
   uint16_t st, bus, dout;
   int32_t pos;
   if (read16(0x410A, st) && read16(0x4006, bus) && read16(0x4005, dout) && read32(0x4016, pos))
-    Serial.printf("Drive: %s, bus %.1f V, position %ld, outputs 0x%04X\n", st < 4 ? NAMES[st] : "?", bus / 10.0, (long)pos, dout);
+    Serial.printf("Motor %u: %s, bus %.1f V, position %ld, outputs 0x%04X\n", m->station, st < 4 ? NAMES[st] : "?", bus / 10.0, (long)pos, dout);
   else
-    Serial.println("No answer from the drive. Is it powered? Try swapping A+/B-, then swapping the DI/RO wires.");
+    Serial.printf("Motor %u: no answer. Is its drive powered, plugged in, and set to number %u (setid)?\n", m->station, m->station);
+}
+
+bool answers(Motor &other) {
+  Motor *before = m;
+  uint16_t st;
+  m = &other;
+  bool ok = read16(0x410A, st);
+  m = before;
+  return ok;
+}
+
+// Two drives with the same number both obey, and it looks like one from here.
+void warnIfAlone() {
+  Motor &other = motors[m == &motors[0] ? 1 : 0];
+  if (!answers(other))
+    Serial.printf("NOTE: motor %u does not answer. If its drive is connected, it may also be number %u, and then BOTH\n"
+                  "      motors move together. Keep clear of both, and see 'setid' at the top of the sketch.\n", other.station, m->station);
 }
 
 void openPort(int tx, int rx, uint32_t baud) {
@@ -139,8 +173,8 @@ void loopTest() {
 void scan() {
   static const uint32_t BAUDS[] = {115200, 57600, 38400, 19200, 9600, 4800, 2400};
   const int p1 = TX_PIN, p2 = RX_PIN;
-  int noise = 0;
-  Serial.println("Scanning, about 15 s...");
+  int noise = 0, found = 0;
+  Serial.println("Scanning, up to 15 s...");
   for (int swap = 0; swap < 2; swap++) {
     int tx = swap ? p2 : p1, rx = swap ? p1 : p2;
     for (uint32_t baud : BAUDS) {
@@ -160,13 +194,12 @@ void scan() {
           if (r[i] == station && r[i + 1] == 3 && r[i + 2] == 2 && crc16(r + i, 5) == (r[i + 5] | r[i + 6] << 8)) {
             TX_PIN = tx;
             RX_PIN = rx;
-            STATION = station;
-            Serial.printf("FOUND the drive: TX = GPIO%d, RX = GPIO%d, %lu baud, station %u\n", tx, rx, (unsigned long)baud, station);
-            status();
-            return;
+            Serial.printf("FOUND a drive: number %u, TX = GPIO%d, RX = GPIO%d, %lu baud\n", station, tx, rx, (unsigned long)baud);
+            found++;
+            break;
           }
         }
-        if (got) {
+        if (got && !found) {
           noise++;
           if (noise <= 6) {
             Serial.printf("  TX GPIO%d, %lu baud, station %u: %u bytes but no valid answer:", tx, (unsigned long)baud, station, (unsigned)got);
@@ -175,6 +208,10 @@ void scan() {
           }
         }
       }
+      if (found) {                       // keep these pins and this speed
+        if (found == 1) Serial.println("Only one number answered. If two drives are connected, they share it: see 'setid'.");
+        return;
+      }
     }
   }
   openPort(p1, p2, 115200);
@@ -182,20 +219,50 @@ void scan() {
 }
 
 void turnOff() {
-  servoOn = false;
-  if (write16(0x0411, 0)) Serial.println("Motor off: the shaft is free");
-  else Serial.println("COULD NOT SWITCH THE MOTOR OFF - switch off the 240 V");
+  m->on = false;
+  if (write16(0x0411, 0)) Serial.printf("Motor %u off: the shaft is free\n", m->station);
+  else Serial.printf("COULD NOT SWITCH MOTOR %u OFF - if it is connected, switch off the 240 V\n", m->station);
 }
 
-bool setTorque() { return write16(0x0343, torquePercent * 10) && write16(0x0344, torquePercent * 10); }
-bool setStiffness() { return write16(0x0005, stiffness); }   // C00.05
-bool setFeedforward() {
-  return write16(0x0114, speedFf * 10) && write16(0x0113, speedFf ? 1 : 0)     // C01.14 amount, C01.13 source
-      && write16(0x0117, torqueFf * 10) && write16(0x0116, torqueFf ? 1 : 0);  // C01.17 amount, C01.16 source
+// Gives the only connected drive its number and stores it in the drive.
+void setId(uint8_t id) {
+  Motor drive(0);
+  int found = 0;
+  for (uint8_t station = 1; station <= 5; station++) {
+    Motor probe(station);
+    if (answers(probe)) { drive.station = station; found++; }
+  }
+  if (found != 1) {
+    Serial.println(found ? "More than one drive is connected. Plug the ESP32 into just the one you want to number."
+                         : "No drive answers. Check its power and cable, or try 'scan'.");
+    return;
+  }
+  Motor *before = m;
+  m = &drive;
+  uint16_t v = 0;
+  bool ok = write16(0x0411, 0) && write16(0x0A05, 1);   // motor off; store what is written next
+  if (ok) {
+    uint8_t q[8] = {drive.station, 0x06, 0x0A, 0x00, 0, id}, r[8];
+    transact(q, 8, r, 8);                // the answer may already come from the new number, so check by reading
+    delay(200);
+    drive.station = id;
+    ok = read16(0x0A00, v) && v == id && write16(0x0A05, 0);
+  }
+  m = before;
+  if (ok) Serial.printf("This drive is now motor %u. Switch it off and on once, then check with 'status'.\n", id);
+  else Serial.println("Setting the number FAILED - set C0A.00 on the drive's keypad instead");
 }
-bool setSpeed() { return write16(0x1108, rpm) && write32(0x110A, accelMs) && write32(0x110C, accelMs); }
+
+bool setTorque() { return write16(0x0343, m->torquePercent * 10) && write16(0x0344, m->torquePercent * 10); }
+bool setStiffness() { return write16(0x0005, m->stiffness); }   // C00.05
+bool setFeedforward() {
+  return write16(0x0114, m->speedFf * 10) && write16(0x0113, m->speedFf ? 1 : 0)     // C01.14 amount, C01.13 source
+      && write16(0x0117, m->torqueFf * 10) && write16(0x0116, m->torqueFf ? 1 : 0);  // C01.17 amount, C01.16 source
+}
+bool setSpeed() { return write16(0x1108, m->rpm) && write32(0x110A, m->accelMs) && write32(0x110C, m->accelMs); }
 
 void turnOn() {
+  warnIfAlone();
   bool ok = write16(0x0A05, 0)            // do not save any of this in the drive's memory
          && write16(0x0411, 0)            // motor off while changing settings
          && write16(0x0000, 0)            // position mode
@@ -213,24 +280,22 @@ void turnOn() {
   if (!ok) { Serial.println("Setup failed"); turnOff(); return; }
   delay(300);
   uint16_t st = 0;
-  servoOn = read16(0x410A, st) && st == 2;
-  Serial.println(servoOn ? "Motor ON: the shaft is held. Keep clear." : "The drive did not switch on");
-  if (!servoOn) { status(); turnOff(); }
+  m->on = read16(0x410A, st) && st == 2;
+  Serial.printf(m->on ? "Motor %u ON: the shaft is held. Keep clear.\n" : "Motor %u did not switch on\n", m->station);
+  if (!m->on) { status(); turnOff(); }
 }
-
-float lastMs = 0, lastOver = 0;          // result of the last turn: time to within 0.7 deg, and overshoot in degrees
 
 // Returns true if the quarter turn arrived and nothing looked wrong.
 bool turn(int direction, bool trace = false) {
-  if (!servoOn) { Serial.println("Type 'on' first"); return false; }
+  if (!m->on) { Serial.printf("Type '%u on' first\n", m->station); return false; }
   static float traceMs[60], traceDeg[60];
   const float DEG = 90.0 / COUNTS_PER_QUARTER;
   int32_t start, pos;
   if (!read32(0x4016, start)) { status(); turnOff(); return false; }
   bool ok = write32(0x1106, direction * COUNTS_PER_QUARTER) && write16(0x0415, 1);
   uint32_t t0 = micros() - 2000;         // the drive got the trigger about 2 ms before its answer reached us
-  float limit = 15000.0 / rpm + 2 * accelMs + 2000, ms = 0, prevMs = 0, prevErr = 90, maxDeg = 0;
-  lastMs = 0;
+  float limit = 15000.0 / m->rpm + 2 * m->accelMs + 2000, ms = 0, prevMs = 0, prevErr = 90, maxDeg = 0;
+  m->lastMs = 0;
   delay(3);
   ok = write16(0x0415, 0) && ok;
   if (!ok) { turnOff(); return false; }
@@ -240,23 +305,23 @@ bool turn(int direction, bool trace = false) {
     ms = (micros() - t0) / 1000.0 + 2;   // the position is sampled about 2 ms after we start asking
     uint16_t bus = 0;
     if (!read32(0x4016, pos) || (!trace && ++reads % 4 == 0 && !read16(0x4006, bus))) {
-      Serial.println("Lost contact during the move");
+      Serial.printf("Motor %u: lost contact during the move\n", m->station);
       turnOff();
       return false;
     }
     float deg = (pos - start) * DEG * direction, err = fabsf(90 - deg);
     if (trace && points < 60) { traceMs[points] = ms; traceDeg[points++] = deg; }
     maxDeg = max(maxDeg, deg);
-    busMax = max(busMax, bus);
+    m->busMax = max(m->busMax, bus);
     if (bus > BUS_LIMIT || deg > 110 || deg < -20) {
       turnOff();
-      Serial.printf("STOPPED: angle %.1f deg, bus %.1f V. Go back to gentler settings.\n", deg, busMax / 10.0);
+      Serial.printf("Motor %u STOPPED: angle %.1f deg, bus %.1f V. Go back to gentler settings.\n", m->station, deg, m->busMax / 10.0);
       return false;
     }
     const float WINDOW = TOLERANCE * DEG;
     if (err <= WINDOW) {
       // estimate when it crossed into the window, between the previous reading and this one
-      if (settled == 0) lastMs = prevErr > err ? prevMs + (ms - prevMs) * (prevErr - WINDOW) / (prevErr - err) : ms;
+      if (settled == 0) m->lastMs = prevErr > err ? prevMs + (ms - prevMs) * (prevErr - WINDOW) / (prevErr - err) : ms;
       settled++;
     } else settled = 0;
     prevMs = ms;
@@ -266,12 +331,12 @@ bool turn(int direction, bool trace = false) {
     delay(150);
     uint16_t bus;
     read32(0x4016, pos);
-    if (read16(0x4006, bus)) busMax = max(busMax, bus);
+    if (read16(0x4006, bus)) m->busMax = max(m->busMax, bus);
   }
-  lastOver = max(0.0f, maxDeg - 90);
+  m->lastOver = max(0.0f, maxDeg - 90);
   for (int i = 0; i < points; i++) Serial.printf("  %5.1f ms  %6.2f deg\n", traceMs[i], traceDeg[i]);
-  Serial.printf("%s: turned %.2f degrees (wanted %d), within 0.7 deg after about %.0f ms, overshoot %.2f deg, highest bus %.1f V\n",
-                settled >= 3 ? "DONE" : "DID NOT ARRIVE", (pos - start) * DEG, direction * 90, lastMs, lastOver, busMax / 10.0);
+  Serial.printf("Motor %u %s: turned %.2f degrees (wanted %d), within 0.7 deg after about %.0f ms, overshoot %.2f deg, highest bus %.1f V\n",
+                m->station, settled >= 3 ? "DONE" : "DID NOT ARRIVE", (pos - start) * DEG, direction * 90, m->lastMs, m->lastOver, m->busMax / 10.0);
   if (settled < 3) { status(); turnOff(); return false; }
   return true;
 }
@@ -279,66 +344,92 @@ bool turn(int direction, bool trace = false) {
 void repeatTurns(int n) {
   float sum = 0, slowest = 0, over = 0;
   int count = 0;
-  busMax = 0;
+  m->busMax = 0;
   for (int i = 0; i < 2 * n; i++) {
     if (i % 2 == 0 && Serial.available()) { Serial.println("Stopped"); break; }   // press Enter to stop
     if (!turn(i % 2 ? -1 : 1)) break;
     count++;
-    sum += lastMs;
-    slowest = max(slowest, lastMs);
-    over = max(over, lastOver);
+    sum += m->lastMs;
+    slowest = max(slowest, m->lastMs);
+    over = max(over, m->lastOver);
   }
-  if (count) Serial.printf("SUMMARY of %d turns: average %.1f ms, slowest %.1f ms, worst overshoot %.2f deg   "
+  if (count) Serial.printf("SUMMARY motor %u, %d turns: average %.1f ms, slowest %.1f ms, worst overshoot %.2f deg   "
                            "[stiff %u, accel %u, torque %u, ff %u, tff %u]\n",
-                           count, sum / count, slowest, over, stiffness, accelMs, torquePercent, speedFf, torqueFf);
+                           m->station, count, sum / count, slowest, over, m->stiffness, m->accelMs, m->torquePercent, m->speedFf, m->torqueFf);
+}
+
+void help() {
+  Serial.println("Motor number first, for example '1 trace' or '2 stiff 15':\n"
+                 "  on, off, status, +90, -90, trace, repeat <n>, speed <rpm>, accel <ms>, torque <%>, stiff <n>, ff <%>, tff <%>\n"
+                 "Without a number: off (both), status (both), setid <1|2>, scan, blink, loop");
 }
 
 void setup() {
   Serial.begin(115200);
   Serial1.begin(115200, SERIAL_8N1, RX_PIN, TX_PIN);
   delay(1500);
-  Serial.println("\nOne-servo 90 degree test. Commands: status, on, off, +90, -90, speed <rpm>, accel <ms>, torque <%>, stiff <n>, ff <%>, tff <%>, repeat <n>, trace, scan, blink, loop");
-  if (write16(0x0411, 0)) Serial.println("Motor off");
-  status();
+  Serial.println("\nTwo-servo 90 degree test");
+  help();
+  bool found[2];
+  for (int i = 0; i < 2; i++) {
+    m = &motors[i];
+    found[i] = answers(*m);
+    if (found[i]) turnOff();
+    status();
+  }
+  if (found[0] != found[1]) { m = &motors[found[0] ? 0 : 1]; warnIfAlone(); }
+}
+
+// Commands for the motor m points at
+void motorCommand(const String &s) {
+  if (s == "status") status();
+  else if (s == "on") turnOn();
+  else if (s == "off") turnOff();
+  else if (s == "+90") { m->busMax = 0; turn(1); }
+  else if (s == "-90") { m->busMax = 0; turn(-1); }
+  else if (s == "trace") { m->busMax = 0; turn(1, true); }
+  else if (s.startsWith("repeat ")) repeatTurns(constrain(s.substring(7).toInt(), 1, 50));
+  else if (s.startsWith("stiff ")) {
+    m->stiffness = constrain(s.substring(6).toInt(), 1, 22);
+    if (m->on && !setStiffness()) turnOff();
+    Serial.printf("Motor %u: stiffness %u\n", m->station, m->stiffness);
+  } else if (s.startsWith("ff ") || s.startsWith("tff ")) {
+    if (s[0] == 'f') m->speedFf = constrain(s.substring(3).toInt(), 0, 100);
+    else m->torqueFf = constrain(s.substring(4).toInt(), 0, 50);
+    if (m->on && !setFeedforward()) turnOff();
+    Serial.printf("Motor %u: feedforward speed %u %%, torque %u %%\n", m->station, m->speedFf, m->torqueFf);
+  } else if (s.startsWith("speed ") || s.startsWith("accel ")) {
+    int v = s.substring(6).toInt();
+    if (s[0] == 's') m->rpm = constrain(v, 10, 3000);
+    else m->accelMs = constrain(v, 3, 1000);
+    if (m->on && !setSpeed()) turnOff();
+    Serial.printf("Motor %u: speed limit %u rpm, accel %u ms per 1000 rpm\n", m->station, m->rpm, m->accelMs);
+  } else if (s.startsWith("torque ")) {
+    m->torquePercent = constrain(s.substring(7).toInt(), 10, 150);
+    if (m->on && !setTorque()) turnOff();
+    Serial.printf("Motor %u: torque limit %u %% of rated\n", m->station, m->torquePercent);
+  } else help();
 }
 
 void loop() {
   if (!Serial.available()) return;
   String s = Serial.readStringUntil('\n');
   s.trim();
-  if (s == "status") status();
-  else if ((s == "scan" || s == "blink" || s == "loop") && servoOn) Serial.println("Type 'off' first");
+  if (!s.length()) return;
+  bool wholeBus = s == "scan" || s == "blink" || s == "loop" || s.startsWith("setid ");
+  if ((s[0] == '1' || s[0] == '2') && s[1] == ' ') {
+    m = &motors[s[0] - '1'];
+    s = s.substring(2);
+    s.trim();
+    motorCommand(s);
+  }
+  else if (s == "off" || s == "status") {
+    for (Motor &each : motors) { m = &each; motorCommand(s); }
+  }
+  else if (wholeBus && (motors[0].on || motors[1].on)) Serial.println("Type 'off' first");
   else if (s == "scan") scan();
   else if (s == "blink") blink();
   else if (s == "loop") loopTest();
-  else if (s == "on") turnOn();
-  else if (s == "off") turnOff();
-  else if (s == "+90") { busMax = 0; turn(1); }
-  else if (s == "-90") { busMax = 0; turn(-1); }
-  else if (s == "trace") { busMax = 0; turn(1, true); }
-  else if (s.startsWith("stiff ")) {
-    stiffness = constrain(s.substring(6).toInt(), 1, 22);
-    if (servoOn && !setStiffness()) turnOff();
-    Serial.printf("Stiffness %u\n", stiffness);
-  }
-  else if (s.startsWith("ff ") || s.startsWith("tff ")) {
-    if (s[0] == 'f') speedFf = constrain(s.substring(3).toInt(), 0, 100);
-    else torqueFf = constrain(s.substring(4).toInt(), 0, 50);
-    if (servoOn && !setFeedforward()) turnOff();
-    Serial.printf("Feedforward: speed %u %%, torque %u %%\n", speedFf, torqueFf);
-  }
-  else if (s.startsWith("speed ") || s.startsWith("accel ")) {
-    int v = s.substring(6).toInt();
-    if (s[0] == 's') rpm = constrain(v, 10, 3000);
-    else accelMs = constrain(v, 3, 1000);
-    if (servoOn && !setSpeed()) turnOff();
-    Serial.printf("Speed limit %u rpm, accel %u ms per 1000 rpm\n", rpm, accelMs);
-  } else if (s.startsWith("torque ")) {
-    torquePercent = constrain(s.substring(7).toInt(), 10, 150);
-    if (servoOn && !setTorque()) turnOff();
-    Serial.printf("Torque limit %u %% of rated\n", torquePercent);
-  } else if (s.startsWith("repeat ")) {
-    int n = constrain(s.substring(7).toInt(), 1, 50);
-    repeatTurns(n);
-  } else if (s.length()) Serial.println("Commands: status, on, off, +90, -90, speed <rpm>, accel <ms>, torque <%>, stiff <n>, ff <%>, tff <%>, repeat <n>, trace, scan, blink, loop");
+  else if (s == "setid 1" || s == "setid 2") setId(s[6] - '0');
+  else help();
 }

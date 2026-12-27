@@ -167,7 +167,7 @@ check("cradle leg bending stress at peak torque", legF * J["crad_z"] / (8 * J["c
 check("servo flange bolt shear at peak torque (4 x M5 on Ø70)", 4.45 / (4 * 0.035), 500, "N", less=True)
 
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
-for name in ("fit_test", "servo_drive", "cube_attachment", "servo_bracket", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
+for name in ("fit_test", "cube_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
              "top_post", "top_plate", "control_console", "drive_spacer"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)

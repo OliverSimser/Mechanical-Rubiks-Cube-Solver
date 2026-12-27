@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Force (Join-Path $root "stl\print"), (Join-Path $r
 
 $jobs = @(
   @("print", "centre"), @("print", "edge"), @("print", "corner"), @("print", "core_half_a"),
-  @("print", "core_half_b"), @("print", "centre_cap"), @("print", "tile"), @("print", "test_base"),
+  @("print", "core_half_b"), @("print", "centre_cap"), @("print", "tile"), @("print", "test_base"), @("print", "holder_test"),
   @("view", "core_full"), @("view", "centre_raw"), @("view", "edge_raw"), @("view", "corner_raw")
 )
 foreach ($j in $jobs) {

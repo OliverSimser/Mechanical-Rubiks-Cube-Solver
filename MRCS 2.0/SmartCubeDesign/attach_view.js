@@ -95,7 +95,7 @@ function label(text, pos, parent) {
 }
 
 const loadStl = name => new Promise((ok, bad) => new STLLoader().load(`${P}view/${name}.stl`, ok, undefined, bad));
-Promise.all([fetch(`${P}machine.json`).then(r => r.json()), loadStl("v_drive"), loadStl("v_drive_cut"), loadStl("v_attachment")])
+Promise.all([fetch(`${P}machine.json`, { cache: "no-store" }).then(r => r.json()), loadStl("v_drive"), loadStl("v_drive_cut"), loadStl("v_attachment")])
   .then(([J, ...g]) => build(J, ...g))
   .catch(e => { $("msg").style.display = "block"; $("msg").textContent = "Could not load the attachment files: " + e; });
 

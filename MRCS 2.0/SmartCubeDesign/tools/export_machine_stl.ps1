@@ -25,12 +25,12 @@ if ($line) {
 Remove-Item $echo -ErrorAction SilentlyContinue
 
 $jobs = @(
-  @("print", "fit_test"), @("print", "cube_fit_test"), @("print", "servo_drive"), @("print", "servo_bracket"), @("print", "bracket_stop"), @("print", "lock_wedge"),
-  @("print", "motor_cradle"), @("print", "base_ring"), @("print", "top_post"), @("print", "top_plate"), @("print", "control_console"),
+  @("print", "fit_test"), @("print", "cube_fit_test"), @("print", "servo_drive"), @("print", "servo_bracket"), @("print", "servo_bracket_top"), @("print", "bracket_stop"), @("print", "lock_wedge"),
+  @("print", "motor_cradle"), @("print", "base_ring"), @("print", "top_bridge"), @("print", "control_console"),
   @("print", "drive_spacer"), @("print", "cube_attachment"),
   @("view", "v_servo"), @("view", "v_nema"), @("view", "v_drive"), @("view", "v_drive_cut"), @("view", "v_attachment"),
-  @("view", "v_bracket"), @("view", "v_stop"), @("view", "v_wedge"), @("view", "v_cradle"), @("view", "v_ring"), @("view", "v_posts"),
-  @("view", "v_plate"), @("view", "v_console"), @("view", "v_spacers")
+  @("view", "v_bracket"), @("view", "v_bracket_top"), @("view", "v_stop"), @("view", "v_wedge"), @("view", "v_cradle"), @("view", "v_ring"),
+  @("view", "v_bridge"), @("view", "v_console"), @("view", "v_spacers")
 )
 Get-ChildItem (Join-Path $outDir "print"), (Join-Path $outDir "view") -Filter *.stl | Remove-Item
 foreach ($j in $jobs) {

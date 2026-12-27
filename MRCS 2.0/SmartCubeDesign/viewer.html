@@ -36,6 +36,7 @@
 <div id="msg"></div>
 
 <script type="module">
+import * as THREE from "three";
 // Each tab is its own module; the hash picks which one (#machine, #attach or the smart cube).
 const VIEWS = { "#machine": "machine", "#attach": "attach" };
 const tab = VIEWS[location.hash] || "cube";
@@ -47,7 +48,10 @@ if (location.protocol === "file:") {
   msg.innerHTML = "Browsers block loading the STL files from a file:// page. In this folder run " +
     "<code>python -m http.server 8000</code>, then open <code>http://localhost:8000/viewer.html</code>.";
 } else {
-  import(`./${tab}_view.js`);
+  // Always fetch fresh copies: browsers otherwise keep showing old parts after an export.
+  const fresh = Date.now();
+  THREE.DefaultLoadingManager.setURLModifier(u => /^(data|blob):/.test(u) ? u : `${u}?${fresh}`);
+  import(`./${tab}_view.js?${fresh}`);
 }
 </script>
 </body>

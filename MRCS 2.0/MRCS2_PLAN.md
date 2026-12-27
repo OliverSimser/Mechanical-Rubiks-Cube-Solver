@@ -56,7 +56,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 
 ### The machine
 - Everything sits on **one small platform**.
-- The bottom servo stands shaft-up in a **printed cradle** that fits round its 50 mm circle, bolts to its flange and screws into the wood. The NEMA sits on a light plate on 4 thin posts.
+- The bottom servo stands shaft-up in a **printed cradle** that fits round its 50 mm circle, bolts to its flange and screws into the wood. The NEMA sits in the middle of an **H-shaped bridge** clamped on top of the left and right brackets; lift it off to load the cube.
 - The 4 side servos have **brackets underneath** for support, plus a **slide-in stop** behind each one that pushes it into the cube.
 - The cube attachment is a **3D-printed part that goes straight onto the servo shaft's key**, with no metal shaft in between. The key is wide, so it shouldn't snap like the old ones.
 - **The screen and joystick** sit on a **tilted console** so humans can read them without kneeling. Push the joystick in and hold to solve.

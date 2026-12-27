@@ -44,36 +44,36 @@ check(f"side bracket spigot hole: offset from the axis ({n} pts)", math.hypot(c[
 v = load_stl(os.path.join(D, "view", "v_cradle.stl"))
 c, n = hole_centre(v, 2, J["crad_top"], (J["spigot_d"] + 0.4) / 2, (0, 0))
 check(f"motor cradle spigot hole: offset from the axis ({n} pts)", math.hypot(*c), 0.05, less=True)
-v = load_stl(os.path.join(D, "view", "v_plate.stl"))
+v = load_stl(os.path.join(D, "view", "v_bracket_top.stl"))
+c, n = hole_centre(v, 0, J["bracket_front"], (J["spigot_d"] + 0.4) / 2, (0, Hc))
+check(f"L / R bracket spigot hole: offset from the axis ({n} pts)", math.hypot(c[0], c[1] - Hc), 0.05, less=True)
+v = load_stl(os.path.join(D, "view", "v_bridge.stl"))
 c, n = hole_centre(v, 2, J["top_plate_z"] + J["top_t"], 22.6 / 2, (0, 0))
-check(f"top plate NEMA hole: offset from the axis ({n} pts)", math.hypot(*c), 0.05, less=True)
+check(f"top bridge NEMA hole: offset from the axis ({n} pts)", math.hypot(*c), 0.05, less=True)
 check("cradle plate underside = bottom servo flange height", abs((Hc - J["servo_face"]) - J["crad_z"]), 0.01, less=True)
-check("top plate upper face = NEMA face height", abs((Hc + J["nema_face"]) - (J["top_plate_z"] + J["top_t"])), 0.01, less=True)
+check("top bridge upper face = NEMA face height", abs((Hc + J["nema_face"]) - (J["top_plate_z"] + J["top_t"])), 0.01, less=True)
 
 print("2. Clearances")
 R_sweep = half * math.sqrt(2)
-post_in = J["post_xy"] - J["post_w"] / 2
 FLANGE_T = 6.5
 AXIAL = 70     # N: usual rating for 60 mm servos; the A6 manual gives no number
 check("servo_drive neck inside the middle slice (other layers sweep past)", cube / 6 - J["neck_d"] / 2, 1)
 check("servo_drive widens only beyond the layer sweep (radius 39.2)", J["neck_end"] - R_sweep, 1.5)
 check("servo_drive end to the servo spigot face", (J["servo_face"] - J["spigot_h"]) - J["drive_end"], 0.5)
 check("servo_drive to the bracket plate hole (radial)", (J["spigot_d"] + 0.4) / 2 - J["drive_od"] / 2, 5)
-check("post to any turning layer (side layers: along the axis)", post_in - half, 5)
-check("post to the top/bottom layer sweep (radius 39.2)", post_in * math.sqrt(2) - R_sweep, 5)
-check("post to side servo_drive parts (sideways)", post_in - J["drive_od"] / 2, 5)
-check("post to side bracket plates (along the axis)", J["bracket_front"] - (J["post_xy"] + J["post_w"] / 2), 3)
-check("cradle plate to side bracket plates", J["bracket_front"] - J["crad_half"], 5)
+check("cradle plate to side bracket plates", J["bracket_front"] - J["crad_out"] * math.sqrt(2), 5)
 check("cradle plate below the side servo_drive parts", (Hc - J["drive_od"] / 2) - J["crad_top"], 5)
 check("cradle plate below the turning layers (radius 39.2)", (Hc - R_sweep) - J["crad_top"], 5)
 check("cradle feet to the side bracket plates (corner of a foot)", J["bracket_front"] - (J["crad_foot"] + J["crad_leg"] / 2) / math.sqrt(2), 3)
 check("bottom servo body between the cradle legs (each side)", (J["crad_out"] - 8) - J["servo_sq"] / 2, 0.3)
 check("bottom servo off the wood", J["crad_z"] - (J["servo_len"] - J["spigot_h"]), 1)
 check("cable gap between two brackets' feet, beside the bottom servo", (J["bracket_front"] - J["wing"]) * math.sqrt(2), 15)
-check("top plate bosses to side bracket plates (sideways)", J["bracket_front"] - (J["post_xy"] + J["boss_w"] / 2), 5)
-check("top plate bosses to the top layer sweep (radius 39.2)", (J["post_xy"] - J["boss_w"] / 2) * math.sqrt(2) - R_sweep, 5)
-check("top plate above the turning layers", J["top_plate_z"] - (Hc + R_sweep), 5)
-check("top plate above the D attachment block", J["top_plate_z"] - (Hc + J["att_outer"]), 5)
+check("top bridge above the turning layers", J["top_plate_z"] - (Hc + R_sweep), 5)
+check("bridge cheeks to the turning layers (sideways)", J["bridge_in"] - R_sweep, 5)
+check("bridge cheeks above the side motor's flange", J["bridge_low"] - (Hc + J["servo_sq"] / 2), 0.8)
+check("bridge side bars to the F / B bracket plates", J["bracket_front"] - J["bracket_w"] / 2, 5)
+check("bridge screws to the edge of the bracket plate", min(J["bracket_top"] - J["clamp_z"], J["bracket_w"] / 2 - J["clamp_y"]) - 2.75, 4)
+check("top bridge above the D attachment block", J["top_plate_z"] - (Hc + J["att_outer"]), 5)
 check("length of the side servo body resting on the block", J["foot_rear"] - J["saddle_x0"], 45)
 check("weight of the servo sits over the block (centre of its body to the block's end)", J["foot_rear"] - (J["servo_face"] + (J["servo_len"] - 3) / 2), 5)
 check("lower flange bolt heads beside the block, not over it", (35 * math.sqrt(0.5) - 4.25) - J["block_w"] / 2, 0.3)
@@ -132,8 +132,6 @@ check("room above the M5 head for the cube's own screw (old part: 7.5)", J["wall
 check("M5 x 20 screw shorter than the shaft thread (10 deep)", (20 - J["wall_t"]) - J["shaft_tap"], 0, less=True)
 check("NEMA shaft into the D attachment", J["att_outer"] - J["hole_bottom"], 8)
 check("bracket slides back (wedge gap) past the cube block", J["wedge_gap"] - block, 2)
-check("top plate lift frees the D attachment from the cube", J["lift"] - block, 2)
-check("posts still in the top plate sockets when lifted", J["socket_top"] - J["lift"], 6)
 
 print("4. Strength")
 # Square neck in torsion, reduced for the 9 mm screw-head hole (a finite-difference solution gives 5.3-5.6 MPa at 4.45 N·m).
@@ -145,19 +143,18 @@ for T, what in ((4.45, "peak torque 4.45 N·m"), (2.0, "torque limit 2 N·m")):
     print(f"   {what}: key pressure on the plastic {key_p:4.1f} MPa, neck shear {tau:4.1f} MPa (PAHT-CF ~60+, PETG ~40)")
 check("servo_drive key pressure at peak torque", 4.45 / 0.008 / (2 * J["key_l"]), 20, "MPa", less=True)
 check("servo_drive neck shear at peak torque", 4450 / neck_Z, 12, "MPa", less=True)
-r = J["post_xy"] * math.sqrt(2) / 1000                       # m, post distance from the axis
-L = J["post_len"] / 1000
-w = J["post_w"] / 1000
-I = w ** 4 / 12 - math.pi * 0.0055 ** 4 / 64                 # m^4, with the M5 rod channel
+# NEMA bridge: crossbar taken as 6 mm thick all the way, resting loosely on the two brackets (worst case), PETG 2 GPa
+span, bw, bt = 2 * J["bracket_front"], J["bridge_w"], J["top_t"]
+F = 0.45 * 9.81                                              # NEMA + attachment, N
+check("bridge sag under the NEMA", F * span ** 3 / (48 * 2000 * bw * bt ** 3 / 12), 0.3, less=True)
+check("bridge bending stress under the NEMA", F * span / 4 / (bw * bt ** 2 / 6), 5, "MPa", less=True)
 T = 0.59                                                     # 17HE19-2004S holding torque (datasheet), N·m
-F = T / (4 * r)
-print(f"   top posts at the NEMA's {T} N·m: {F:4.1f} N per post")
-for mat, E in (("PLA", 3.5e9), ("PETG", 2.0e9)):
-    delta = F * L ** 3 / (12 * E * I)
-    twist = math.degrees(delta / r)
-    print(f"      {mat:<6} top plate twists {twist:5.3f} deg")
-check("top plate twist, PETG posts", twist, 0.2, "deg", less=True)
-check("post bending stress at the NEMA's torque", F * L / 2 * (w / 2) / I / 1e6, 10, "MPa", less=True)
+arm = J["bracket_front"] + 5
+F = T * 1000 / (2 * arm)
+delta = F * arm ** 3 / (3 * 2000 * bt * bw ** 3 / 12)
+print(f"   bridge at the NEMA's {T} N·m: {F:4.1f} N sideways on each bracket")
+check("NEMA twist from the crossbar bending", math.degrees(delta / arm), 0.2, "deg", less=True)
+check("M5 x 25 through the bridge clamp: thread past the nut", 25 - (J["bridge_out"] - J["bridge_in"] - 4.5) - 4, 0.5)
 # bottom servo: the cube's weight pushes along the shaft; bearing friction taken as 0.2 at 10 mm radius
 W = 0.12 * 9.81
 check("cube + attachment weight on the bottom servo's shaft (assumed 120 g)", W, AXIAL, "N", less=True)
@@ -167,8 +164,8 @@ check("cradle leg bending stress at peak torque", legF * J["crad_z"] / (8 * J["c
 check("servo flange bolt shear at peak torque (4 x M5 on Ø70)", 4.45 / (4 * 0.035), 500, "N", less=True)
 
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
-for name in ("fit_test", "cube_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
-             "top_post", "top_plate", "control_console", "drive_spacer"):
+for name in ("fit_test", "cube_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "servo_bracket_top", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
+             "top_bridge", "control_console", "drive_spacer"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)
     ok = size[0] <= 220 and size[1] <= 220 and size[2] <= 250 and abs(v[:, 2].min()) < 0.01

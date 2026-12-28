@@ -39,7 +39,7 @@ mouth = 1;          // 45 deg lead-in at the motor end (also clears the squashed
 skin = 0.4;         // print only: closes the M5 hole so the bore ceiling can bridge; push it out afterwards
 drive_bite = 26;    // length of servo shaft inside the part
 blk_l = 9;  blk_hole_l = 7.5;   // cube end, copied from cube_attachment.stl: 16.18 block 9 long, 9 mm hole 7.5 deep
-blk_flat = 8.82;                // length of each flat side of the block (its corners are cut off)
+blk_flat = 8.82;                // length of each flat side of the block (its corners are cut off); servo_drive adds cube_final all round
 neck_d = 16.18;     // square, same width as the cube block; stays inside the middle slice (+-9.25) where the neighbouring layers sweep past
 neck_end = 41;      // past the sweep's reach (half the face diagonal, 39.25); wider from here
 drive_od = 30;
@@ -173,18 +173,22 @@ module cube_block() {
 }
 
 // Three cube ends to try in a cube's centre piece, marked 1, 2 and 3 dots: every side of the block moved out by cube_grow.
-// The first one (16.18 wide, used in servo_drive) turned 2-4 degrees in the cube before it gripped.
+// The first servo_drive (16.18 wide, no dots) turned 2-4 degrees in the cube before it gripped; 2 dots fitted best.
 cube_grow = [0.1, 0.2, 0.3];
+cube_final = cube_grow[1];   // used for servo_drive: 16.58 wide
+module cube_plug(g, l) {     // tip at z = 0, slightly slimmer so it starts easily
+  hull() {
+    linear_extrude(0.01) offset(delta = -0.2) cube_block();
+    translate([0, 0, 1.5]) linear_extrude(0.01) offset(delta = g) cube_block();
+  }
+  translate([0, 0, 1.5]) linear_extrude(l - 1.5) offset(delta = g) cube_block();
+}
 module cube_fit_test() {
   neck = 4;  grip = 6;
   for (i = [0:2]) translate([0, i * 26, 0]) difference() {
     union() {
       translate([-20, -10, 0]) cube([40, 20, grip]);
-      translate([0, 0, grip]) linear_extrude(neck + blk_l - 1.5) offset(delta = cube_grow[i]) cube_block();
-      hull() {                                             // slimmer tip, so it starts easily
-        translate([0, 0, grip + neck + blk_l - 1.51]) linear_extrude(0.01) offset(delta = cube_grow[i]) cube_block();
-        translate([0, 0, grip + neck + blk_l - 0.01]) linear_extrude(0.01) offset(delta = -0.2) cube_block();
-      }
+      translate([0, 0, grip + neck + blk_l]) mirror([0, 0, 1]) cube_plug(cube_grow[i], neck + blk_l);
     }
     translate([0, 0, -1]) cylinder(d = 9, h = 40);         // room for the cube's screw head
     for (k = [0:i]) translate([15, (k - i / 2) * 4, grip - 0.8]) cylinder(d = 2, h = 2);
@@ -193,7 +197,7 @@ module cube_fit_test() {
 module servo_drive(print = false) {
   difference() {
     union() {
-      translate([0, 0, half - 8.5]) linear_extrude(blk_l) cube_block();
+      translate([0, 0, half - 8.5]) cube_plug(cube_final, blk_l);
       // solid square neck: as wide as the turning layers allow, corners filled out just past the cube block
       intersection() {
         translate([-neck_d / 2, -neck_d / 2, half - 9.5 + blk_l]) cube([neck_d, neck_d, neck_end - (half - 9.5 + blk_l) + 0.5]);
@@ -437,7 +441,7 @@ else if (part == "v_spacers") v_spacers();
 else if (part == "info") echo(str("{",
   "\"Hc\":", Hc, ",\"cube\":", cube_size, ",\"half\":", half, ",\"att_outer\":", att_outer, ",\"hole_bottom\":", hole_bottom,
   ",\"neck_d\":", neck_d, ",\"neck_end\":", neck_end, ",\"drive_od\":", drive_od, ",\"drive_end\":", drive_end,
-  ",\"shaft_end\":", shaft_end, ",\"drive_bite\":", drive_bite, ",\"wall_end\":", wall_end, ",\"wall_t\":", wall_t, ",\"blk_l\":", blk_l, ",\"blk_hole_l\":", blk_hole_l,
+  ",\"shaft_end\":", shaft_end, ",\"drive_bite\":", drive_bite, ",\"wall_end\":", wall_end, ",\"wall_t\":", wall_t, ",\"blk_l\":", blk_l, ",\"blk_hole_l\":", blk_hole_l, ",\"blk_w\":", 16.18 + 2 * cube_final,
   ",\"servo_face\":", servo_face, ",\"servo_sq\":", servo_sq, ",\"servo_len\":", servo_len, ",\"spigot_h\":", spigot_h, ",\"spigot_d\":", spigot_d,
   ",\"shaft_d\":", shaft_d, ",\"key_w\":", key_w, ",\"drive_fits\":", drive_fits, ",\"drive_final\":", drive_final,
   ",\"shaft_l\":", shaft_l, ",\"key_top\":", key_top, ",\"key_l\":", key_l, ",\"shaft_tap\":", shaft_tap,

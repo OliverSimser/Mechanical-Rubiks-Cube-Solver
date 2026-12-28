@@ -133,6 +133,12 @@ check("M5 x 20 screw shorter than the shaft thread (10 deep)", (20 - J["wall_t"]
 check("NEMA shaft into the D attachment", J["att_outer"] - J["hole_bottom"], 8)
 check("bracket slides back (wedge gap) past the cube block", J["wedge_gap"] - block, 2)
 
+v = load_stl(os.path.join(D, "print", "cube_fit_test.stl"))
+test = v[(np.abs(v[:, 1] - 26) < 9) & (v[:, 2] > 6.5)]        # the 2-dot test piece, which fitted best
+v = load_stl(os.path.join(D, "view", "v_drive.stl"))
+part = v[v[:, 2] < half + 0.51]
+check("servo_drive cube end as wide as the 2-dot test piece", abs(np.ptp(part[:, 0]) - np.ptp(test[:, 0])), 0.01, less=True)
+
 print("4. Strength")
 # Square neck in torsion, reduced for the 9 mm screw-head hole (a finite-difference solution gives 5.3-5.6 MPa at 4.45 N·m).
 a = J["neck_d"]

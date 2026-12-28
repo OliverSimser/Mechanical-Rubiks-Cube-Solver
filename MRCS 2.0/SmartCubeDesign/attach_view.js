@@ -26,6 +26,7 @@ $("panel").innerHTML = `<details open>
   <label><input id="dims" type="checkbox" checked> Labels</label>
   <h4 style="margin:10px 0 2px">Which file to print</h4>
   Print <a href="${P}print/servo_drive.stl">servo_drive.stl</a>. Its hole is halfway between ring 2 (a bit too tight on your shaft) and ring 3 (too loose).
+  The cube end is 16.58 mm wide, the same as the 2-dot cube test piece.
   <table id="fits"></table>
   It should slide on with a firm push by hand. The clamp screw then takes up the last bit of play.
   <h4 style="margin:10px 0 2px">How deep it goes</h4>
@@ -175,7 +176,7 @@ function build(J, full, cut, oldPart) {
     [label("Slit: lets the clamp squeeze", [1, 16, 12], part), s => s === 1 || s === 3],
     [label("Shaft tip stops here", [9, 0, up(J.shaft_end)], part), s => s === 1 || s === 2],
     [label("Solid square neck, 16.18 mm", [8, 6, up(37)], part), s => s === 1 || s === 4],
-    [label("Cube end: same as your old part", [8, 6, up(23)], part), s => s === 1],
+    [label(`Cube end: ${J.blk_w} mm wide, like test piece 2`, [8, 6, up(23)], part), s => s === 1],
     [label("M5 × 20", [5, 0, 2], m5), s => s === 2],
     [label("M3 × 12", [0, 0, 5], m3), s => s === 3],
     [label("M3 nut", [0, 0, -4], nut), s => s === 3],

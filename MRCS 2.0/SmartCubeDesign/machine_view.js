@@ -126,7 +126,7 @@ $("notes").innerHTML = `
 <ul>
 <li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 20 socket (no washers), 5 × M3 × 12 + nuts.</li>
 <li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out).</li>
-<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 8 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M4 × 16 for the TB6600's oval slots, 8 × M3 × 8 or smaller self-tapping screws for the LCD and joystick.</li>
+<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 6 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M4 × 16 for the TB6600's oval slots, 4 × M3 × 6 for the LCD (longer ones poke through the panel), 4 × M3 × 8 for the joystick.</li>
 <li>Felt pads (0.5 mm) between each side servo and its block.</li>
 <li>8 × Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter (board only), 5 V USB charger.</li>
 </ul>`;

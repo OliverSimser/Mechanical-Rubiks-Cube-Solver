@@ -2,9 +2,10 @@
 // Units mm. World: platform top is z = 0, cube centre at (0, 0, Hc). L = +X, R = -X, B = +Y, F = -Y, D = +Z, U = -Z.
 // The cube sits upside down: U (white) on the bottom servo, D (yellow) on the NEMA on top. So L is at +X and R at -X.
 // Print parts:  fit_test (x1, print first)  servo_drive (x5)  cube_attachment (x1, D)  servo_bracket (x2, F B)  servo_bracket_top (x2, L R)
-//               bracket_stop (x4)  lock_wedge (x4)  motor_cradle (x1)  base_ring (x1)  top_bridge (x1)  control_console (x1)  drive_spacer (x6)
+//               bracket_stop (x4)  lock_wedge (x4)  motor_cradle (x1)  base_ring (x1)  top_bridge (x1)  control_console (x1)
+//               power_box (x1)  power_lid (x1)  power_fit_test (print before the box)
 // View parts:   v_servo v_nema v_drive v_attachment  (face frame: +Z = out of the face, cube centre at 0)
-//               v_bracket v_bracket_top v_stop v_wedge (+X side, world z)  v_cradle v_ring v_bridge v_console v_spacers (world)
+//               v_bracket v_bracket_top v_stop v_wedge (+X side, world z)  v_cradle v_ring v_bridge v_console (world)  v_power_box v_power_lid v_transformer (origin: transformer centre)
 //               "assembly"  |  "info" (echo the numbers the viewer uses)
 part = "assembly";
 $fn = 64;
@@ -51,27 +52,35 @@ base_t = 8;  plate_t = 10;  bracket_w = 78;  wing = 50;  foot_len = 92;  foot_t 
 wing2 = 60;  foot_hole_y = 51;  foot_holes = [100, 142];   // wider foot behind the plate, screw holes
 block_w = 40;       // block under the motor
 bridge_w = 24;  clamp_y = 28;       // NEMA bridge: crossbar width, clamp screws beside the middle
-crad_wall = 8;  crad_leg = 36;  crad_foot = 58;  crad_turn = -45;   // bottom servo turned 45 deg: its cables leave between two side brackets
-cable_w = 44;       // gap in the base ring for the bottom servo's cables
+crad_wall = 8;  crad_leg = 36;  crad_foot = 58;  crad_turn = 135;  // bottom servo turned: its plugs face the corner between the F and L brackets (transformer side)
+cable_w = 80;       // opening in the base ring at the bottom servo's plugs; the encoder plug sits off-centre, about 35 mm out
 wedge_gap = 13;  wedge_a = 3;  wedge_pre = 0.3;   // gap behind the bracket (= how far it slides back), wedge angle, preload
 top_t = 6;  fit = 0.25;
 m5 = 5.5;  m3 = 3.4;  nut5 = 8.0 / cos(30) + 0.5;  nut3 = 5.5 / cos(30) + 0.4;
 
-// ---------- control console (LCD 1602 + joystick module): typical sizes, check yours with calipers ----------
-con_w = 100;  con_tilt = 35;  con_h0 = 15;  con_len = 100;  con_t = 3;   // panel tilted 35 deg towards the user
-lcd_holes = [75, 31];  lcd_bezel = [71.6, 24.6];  lcd_standoff = 4.5;  lcd_v = 70;
-joy_holes = [26.5, 20];  joy_hole_d = 26;  joy_standoff = 8;  joy_v = 32;
-con_run = con_len * cos(con_tilt);
+// ---------- control console: LCD 1602 + joystick on a cover over the TB6600 ----------
+// Measured on the board: free space 99.23 (F bracket's foot to the breadboard) x 104.33 (R bracket's foot to the board's front edge);
+// the TB6600 stands 16.99 from the F foot and 7.27 from the front edge, is 95.75 long, its terminal block 61.54.
+con_gap = [99.23, 104.33];  tb_gap = [16.99, 7.27];  tb_len = 95.75;
+con_front = 0.4;  con_side = 0.6;               // clearance to the board's edge, and to the feet / breadboard
+con_w = con_gap[0] - 2 * con_side;  con_run = con_gap[1] - con_front - 0.5;
+con_t = 3;  con_tilt = 20;  con_h0 = 50;        // front height; the top rises 20 deg towards the back
+con_len = con_run / cos(con_tilt);
+con_pillar = tb_gap[0] - con_side;  con_pillar_h = 30;      // right pillar fills the gap, so the driver's flange sits flat on it
+tb_y = tb_gap[1] - con_front;                               // front end of the TB6600 in the cover
+tb_slots = 88;  tb_slot_z = [11, 24];                       // slot spacing from a listing of this size driver; height estimated, so tall slots
+con_win = [7.5, 93, 45];                                    // wire opening on the left: y from, y to, height (open at the bottom)
+con_wood = [48, 88];  con_wood_x = con_w - 3 - 5.3;         // wood screws down through the pillar, reached through the top
+lcd_holes = [75, 31];  lcd_bezel = [71.6, 24.6];  lcd_standoff = 4.5;  lcd_u = 43.6;  lcd_v = 80;
+joy_holes = [26.5, 20];  joy_hole_d = 26;  joy_standoff = 6;  joy_u = 63;  joy_v = 27;
 con_top = con_h0 + con_len * sin(con_tilt);
 
 // ---------- one platform (18 mm plywood); positions of the bought boxes ----------
-plat = [-190, 470, -190, 200];                // x0 x1 y0 y1  ->  660 x 390 mm
-conv = [252, -184, 215, 180, 180];            // LVYUAN 800 W, 21.5 x 18 x 18 cm: x0 y0 w d h
-drive_x0 = 220;  drive_y0 = 48;  pitch = 50;  spacer_t = 9.5;  drive_d = 150;  drive_h = 170;   // A6-400RS 170 x 150 x 40
-jbox = [78, 78, 102, 54];                     // 4 x 4 in PVC electrical box: x0 y0 size height
-tb6600 = [-180, -180, 96, 71, 37];            // x0 y0 w d h (typical TB6600 box), front-left
-bboard = [192, -184, 55, 165];                // full-size breadboard: x0 y0 w d
-console_xy = [78, -184];                      // front-left corner of the console
+plat = [-60 - con_gap[1], 410, -159, 240];     // x0 x1 y0 y1; left (console) and front edges are measured, the rest is a guess
+con_turn = -90;   // console, TB6600 and breadboard: laid out as seen by the user, then turned to the board's left edge, next to the drives
+tb6600 = [-60 - tb_gap[0] - 71, -60 - con_gap[1] + tb_gap[1], 71, tb_len, 37];   // x0 y0 w d h; stands under the console, terminals to the left
+bboard = [-60 - con_gap[0] - 55, -160, 55, 165];   // full-size breadboard: x0 y0 w d, left of the console
+console_xy = [-60 - con_gap[0] + con_side, -60 - con_gap[1] + con_front];   // front-left corner of the console
 
 // ---------- derived positions (distance from the cube centre along each motor axis) ----------
 half          = cube_size / 2;
@@ -84,6 +93,10 @@ nema_face     = hole_bottom + nema_shaft_l;               // NEMA shaft goes str
 Hc            = ceil(servo_face + servo_len - spigot_h + 2);  // cube centre height: the bottom servo stands under the cube, 2 mm off the wood
 bracket_front = servo_face - plate_t;                     // cube side of the servo bracket plate
 foot_rear     = bracket_front + foot_len;
+// Room for the power box, measured: 130 wide from the L bracket's foot, 220 deep from the board's front edge to the drives.
+room = [130, 220];
+conv = [foot_rear + room[0] - 119.8, plat[2] + 2, 119.8, 193.9, 79];   // power_box, a quarter turn: transformer at the front, plug to the right: x0 y0 w d h
+drive_x0 = foot_rear + room[0] - 184;  drive_y0 = 61;  pitch = 41;  drive_d = 170;  drive_h = 150;   // A6-400RS 170 x 150 x 40: five screwed down side by side, 1 mm apart (manual minimum), front panels up
 saddle_top    = Hc - servo_sq / 2 - 0.4;                  // 0.4 mm under the servo body: add a felt or rubber pad
 saddle_x0     = servo_face;                               // the motor rests on the block from here back
 stop_x        = foot_rear + wedge_gap;                    // lock wedge gap, at platform level
@@ -289,7 +302,10 @@ module motor_cradle() {
 module base_ring() {   // flat plate on the wood round the cradle's feet: end stops and guide tabs for the 4 side brackets
   difference() {
     union() {
-      translate([-base_half, -base_half, 0]) cube([2 * base_half, 2 * base_half, base_t]);
+      linear_extrude(base_t) intersection() {   // corners cut at 45 deg, straight from one bracket foot to the next
+        square(2 * base_half, center = true);
+        rotate(45) square((base_half + wing) * sqrt(2), center = true);
+      }
       for (a = [0:90:270]) rotate(a) translate([base_half - 0.01, -10, 0]) cube([10, 20, 4]);
     }
     translate([0, 0, -1]) linear_extrude(base_t + 2) {
@@ -335,40 +351,119 @@ module top_bridge() {
 }
 
 // ---------- control console: LCD 1602 + joystick on a panel tilted towards the user ----------
-// Local frame: x across, y from the front edge (0) to the back, z up. Bottom open for the wires; stick it down with foam tape.
+// Local frame: x across, y from the front edge (0) to the back, z up. Open underneath, at the back and on the left for the wires.
+// Two #10 wood screws go down through the right pillar; the driver's flange is screwed to that pillar's inner face.
 module on_panel(u, v) translate([u, v * cos(con_tilt), con_h0 + v * sin(con_tilt)]) rotate([con_tilt, 0, 0]) children();
 
 module control_console() {
-  prof = [[0, 0], [con_run, 0], [con_run, con_top], [0, con_h0]];
+  back = con_h0 + con_run * tan(con_tilt);
+  module side(o) { e = o > 0 ? 1 : 0; polygon([[0, -e], [con_run + e, -e], [con_run + e, back - o + e * tan(con_tilt)], [0, con_h0 - o]]); }
+  module along(x, w, o = 0) translate([x, 0, 0]) rotate([90, 0, 90]) linear_extrude(w) side(o);
   difference() {
     union() {
       difference() {
-        rotate([90, 0, 90]) linear_extrude(con_w) polygon(prof);
-        translate([con_t, 0, -1]) rotate([90, 0, 90]) linear_extrude(con_w - 2 * con_t) offset(delta = -con_t)
-          polygon([[0, -10], [con_run, -10], [con_run, con_top], [0, con_h0]]);
+        along(0, con_w);
+        intersection() {                                            // hollow: open underneath and at the back
+          along(con_t, con_w - 2 * con_t, con_t / cos(con_tilt));
+          translate([0, con_t + 1, -1]) cube([con_w, con_run, 200]);
+        }
+        translate([-1, con_win[0], -1]) cube([con_t + 2, con_win[1] - con_win[0], con_win[2] + 1]);   // wires
       }
-      for (p = [[con_w / 2 - lcd_holes[0] / 2, lcd_v - lcd_holes[1] / 2], [con_w / 2 + lcd_holes[0] / 2, lcd_v - lcd_holes[1] / 2],
-                [con_w / 2 - lcd_holes[0] / 2, lcd_v + lcd_holes[1] / 2], [con_w / 2 + lcd_holes[0] / 2, lcd_v + lcd_holes[1] / 2]])
-        on_panel(p[0], p[1]) translate([0, 0, -con_t - lcd_standoff]) cylinder(d = 6, h = lcd_standoff + 0.01);
-      for (sx = [-1, 1], sy = [-1, 1]) on_panel(con_w / 2 + sx * joy_holes[0] / 2, joy_v + sy * joy_holes[1] / 2)
-        translate([0, 0, -con_t - joy_standoff]) cylinder(d = 6, h = joy_standoff + 0.01);
+      translate([con_w, 0, 0]) rotate([90, 0, 180]) linear_extrude(con_run)                            // right pillar, 45 deg top
+        polygon([[0, 0], [con_pillar, 0], [con_pillar, con_pillar_h], [con_t, con_pillar_h + con_pillar - con_t], [0, con_pillar_h + con_pillar - con_t]]);
+      for (sx = [-1, 1], sy = [-1, 1]) {
+        on_panel(lcd_u + sx * lcd_holes[0] / 2, lcd_v + sy * lcd_holes[1] / 2) translate([0, 0, -con_t - lcd_standoff]) cylinder(d = 6, h = lcd_standoff + 0.5);
+        on_panel(joy_u + sx * joy_holes[0] / 2, joy_v + sy * joy_holes[1] / 2) translate([0, 0, -con_t - joy_standoff]) cylinder(d = 6, h = joy_standoff + 0.5);
+      }
     }
-    on_panel(con_w / 2, lcd_v) cube([lcd_bezel[0] + fit, lcd_bezel[1] + fit, 20], center = true);
-    on_panel(con_w / 2, joy_v) cylinder(d = joy_hole_d, h = 20, center = true);
+    on_panel(lcd_u, lcd_v) cube([lcd_bezel[0] + fit, lcd_bezel[1] + fit, 20], center = true);
+    on_panel(joy_u, joy_v) cylinder(d = joy_hole_d, h = 20, center = true);
     for (sx = [-1, 1], sy = [-1, 1]) {
-      on_panel(con_w / 2 + sx * lcd_holes[0] / 2, lcd_v + sy * lcd_holes[1] / 2) translate([0, 0, -20]) cylinder(d = 2.6, h = 19);
-      on_panel(con_w / 2 + sx * joy_holes[0] / 2, joy_v + sy * joy_holes[1] / 2) translate([0, 0, -20]) cylinder(d = 2.6, h = 19);
+      on_panel(lcd_u + sx * lcd_holes[0] / 2, lcd_v + sy * lcd_holes[1] / 2) translate([0, 0, -20]) cylinder(d = 2.6, h = 19);
+      on_panel(joy_u + sx * joy_holes[0] / 2, joy_v + sy * joy_holes[1] / 2) translate([0, 0, -20]) cylinder(d = 2.6, h = 19);
     }
-    translate([con_w / 2 - 20, con_run - con_t - 1, -1]) cube([40, con_t + 2, 16]);   // cable exit at the back
+    // TB6600: M4 screws bite into upright slots, so they can sit at any height the driver's own slots need
+    for (y = [-1, 1]) translate([con_w - con_pillar - 1, tb_y + tb_len / 2 + y * tb_slots / 2, 0])
+      hull() for (z = [tb_slot_z[0] + 1.75, tb_slot_z[1] - 1.75]) translate([0, 0, z]) rotate([0, 90, 0]) cylinder(d = 3.5, h = con_pillar - 1, $fn = 32);
+    for (y = con_wood) translate([con_wood_x, y, 0]) {
+      translate([0, 0, -1]) cylinder(d = m5, h = 20);
+      translate([0, 0, 6]) cylinder(d = 10.4, h = 200);
+    }
+    translate([con_w - 6, con_run - 6.5, -1]) cube([10, 10, 11]);      // the base ring's corner sticks in here
   }
 }
 
-module drive_spacer() {   // one between every two drives (and at both ends): keeps them upright and 10 mm apart
-  difference() {
-    translate([-spacer_t / 2, 0, 0]) cube([spacer_t, drive_d, 30]);
-    for (y = [25, drive_d - 25]) translate([0, y, -1]) { cylinder(d = 4.5, h = 32); translate([0, 0, 25]) cylinder(d = 8.5, h = 8); }
-  }
+// ---------- power box: wall plug, breaker, switch and the round transformer in one print, plus a screw-on lid ----------
+// Local origin: transformer centre, on the wood. The box is on +x. Plug at -y, wires to the drives out at +x, switch + breaker in the lid.
+// The parts' snap clips are broken, so nothing snaps: the plug's flange slides down a groove and the lid traps it,
+// the breaker has its nut, the switch drops in from above.
+tr_od = 111.13;  tr_ring = 31.58;               // measured; hole = 111.13 - 2 x 31.58 = 48
+tr_r  = tr_od / 2 + 0.8;                        // inside of the round wall
+tr_wall = 3.5;  tr_h = 30;  pw_floor = 4;       // the wall goes 3 cm up the transformer
+pw_x0 = 58;  pw_x1 = 120;  pw_y = 50;  pw_t = 3;  pw_z = 75;   // box: outside in x, inside half length in y, wall, height without lid
+pw_lid = 4;  pw_mid = (pw_x0 + pw_x1) / 2;
+plug_body = [25.96, 19.20];                     // measured
+plug_flange = [30.7, 23, 2.8];                  // NOT measured: from the photos + the usual size of this plug (width, height, thickness)
+plug_z = pw_z - plug_flange[1] - 0.4;           // the flange stands here, its top just under the lid
+plug_lip = 2;  plug_gap = plug_flange[2] + 0.7;  plug_in = 2.4;    // wall in front of the flange, groove, wall behind it
+pw_y0 = -pw_y - plug_in - plug_gap - plug_lip;  // outside of the plug wall
+sw_hole = [28.2, 22];                           // body 25.88 x 21.43 + room for clip stubs; the 31.06 x 25.29 rim covers it
+sw_y = 0;  brk_y = 30;  brk_d = 10.5;  brk_body = [28.01, 13.05];  // breaker neck is 10 mm
+pw_post = 10;  pw_tap = 4.4;                    // corner posts; an M5 screw cuts its own thread
+pw_foot = 14;  pw_out = [34, 10];            // 5 x 3 wires of 14 AWG
+function pw_screws() = [for (x = [pw_x0 + pw_t + pw_post / 2, pw_x1 - pw_t - pw_post / 2], y = [-pw_y + pw_post / 2, pw_y - pw_post / 2]) [x, y]];
+module foot_tab() {     // along +x, its root at x = 0; #10 wood screw
+    difference() {
+        hull() { translate([-4, -9, 0]) cube([4, 18, 6]); translate([pw_foot - 7, 0, 0]) cylinder(d = 14, h = 6); }
+        translate([pw_foot - 7, 0, -1]) cylinder(d = m5, h = 9);
+    }
 }
+module power_box() {
+    difference() {
+        union() {
+            cylinder(r = tr_r + tr_wall, h = pw_floor + tr_h, $fn = 160);
+            translate([pw_x0, pw_y0, 0]) cube([pw_x1 - pw_x0, pw_y + pw_t - pw_y0, pw_z]);
+            translate([30, -46, 0]) cube([pw_x0 - 29, 92, pw_floor + tr_h]);      // ties the round wall to the box
+            for (s = [-1, 1]) {
+                rotate(180 + s * 45) translate([tr_r + tr_wall, 0, 0]) foot_tab();
+                translate([pw_x1, s * 36, 0]) foot_tab();
+            }
+        }
+        translate([0, 0, pw_floor]) cylinder(r = tr_r, h = BIGZ, $fn = 160);
+        translate([0, 0, -1]) cylinder(d = 9, h = 20);                 // the transformer's own middle bolt, into the wood
+        difference() {                                                // inside of the box, corner posts left standing
+            translate([pw_x0 + pw_t, -pw_y, pw_floor]) cube([pw_x1 - pw_x0 - 2 * pw_t, 2 * pw_y, BIGZ]);
+            for (p = pw_screws()) translate([p[0] - pw_post / 2, p[1] - pw_post / 2, 0]) cube([pw_post, pw_post, BIGZ]);
+        }
+        for (p = pw_screws()) translate([p[0], p[1], pw_z - 28]) cylinder(d = pw_tap, h = 40);
+        translate([pw_x0 - 8, -19, 52]) cube([pw_t + 9, 38, BIGZ]);     // transformer wires drop in here, the lid closes it
+        // plug, open at the top: body, flange groove, window for the cord
+        cz = plug_z + plug_flange[1] / 2;
+        translate([pw_mid - plug_body[0] / 2 - 0.4, -pw_y - plug_in - 1, cz - plug_body[1] / 2 - 0.4]) cube([plug_body[0] + 0.8, plug_in + 2, BIGZ]);
+        translate([pw_mid - plug_flange[0] / 2 - 0.5, -pw_y - plug_in - plug_gap, plug_z]) cube([plug_flange[0] + 1, plug_gap, BIGZ]);
+        translate([pw_mid - plug_flange[0] / 2 + 1.7, pw_y0 - 1, plug_z + 1.7]) cube([plug_flange[0] - 3.4, plug_lip + 2, BIGZ]);
+        // wires to the drives leave low on the side away from the transformer; 10 mm high, so fingers stay out
+        translate([pw_x1 - pw_t - 1, -pw_out[0] / 2, 8]) cube([pw_t + 2, pw_out[0], pw_out[1]]);
+    }
+}
+module power_lid() {    // underside at z = pw_z
+    translate([0, 0, pw_z]) difference() {
+        translate([pw_x0, pw_y0, 0]) cube([pw_x1 - pw_x0, pw_y + pw_t - pw_y0, pw_lid]);
+        for (p = pw_screws()) translate([p[0], p[1], -1]) cylinder(d = m5, h = 9);
+        translate([pw_mid - sw_hole[0] / 2, sw_y - sw_hole[1] / 2, -1]) cube([sw_hole[0], sw_hole[1], 9]);
+        translate([pw_mid, brk_y, -1]) cylinder(d = brk_d, h = 9);
+        translate([pw_mid - brk_body[0] / 2 - 0.4, brk_y - brk_body[1] / 2 - 0.4, -1]) cube([brk_body[0] + 0.8, brk_body[1] + 0.8, 2]);  // stops it turning
+    }
+}
+module power_fit_test() {   // just the plug's end of the box: check that the plug slides in
+    translate([0, 0, -(plug_z - 4)]) intersection() {
+        power_box();
+        translate([pw_mid - 19, pw_y0 - 1, plug_z - 4]) cube([38, -pw_y - pw_y0 + 1, BIGZ]);
+    }
+}
+BIGZ = 200;
+module v_transformer() translate([0, 0, pw_floor]) color("Peru") rotate_extrude($fn = 96)
+    translate([tr_od / 2 - tr_ring, 0]) offset(r = 8) offset(delta = -8) square([tr_ring, 50]);   // 50 high: estimated
 
 // ---------- placement ----------
 // +Z of the child goes out of side i (0 top, 1 bottom, 2 +X, 3 +Y, 4 -X, 5 -Y); side motors are yawed so their cable connectors face up
@@ -382,16 +477,14 @@ module v_servo()      translate([0, 0, servo_face]) servo();
 module v_nema()       translate([0, 0, nema_face]) nema();
 module v_drive()      servo_drive();
 module v_attachment() translate([0, 0, att_outer]) rotate([-90, 0, 0]) attachment_raw();
-module v_console()    translate([console_xy[0], console_xy[1], 0]) control_console();
-module v_spacers()    for (k = [0:5]) translate([drive_x0 - pitch / 2 + k * pitch, drive_y0, 0]) drive_spacer();
+module v_console()    rotate(con_turn) translate([console_xy[0], console_xy[1], 0]) control_console();
 
 module boxes() {   // bought parts as plain boxes (the viewer draws these in more detail)
   color("BurlyWood") translate([plat[0], plat[2], -18]) cube([plat[1] - plat[0], plat[3] - plat[2], 18]);
   color("SlateGray") translate([conv[0], conv[1], 0]) cube([conv[2], conv[3], conv[4]]);
   color("DarkSlateGray") for (k = [0:4]) translate([drive_x0 + k * pitch - 20, drive_y0, 0]) cube([40, drive_d, drive_h]);
-  color("Gainsboro") translate([jbox[0], jbox[1], 0]) cube([jbox[2], jbox[2], jbox[3]]);
-  color("Black") translate([tb6600[0], tb6600[1], 0]) cube([tb6600[2], tb6600[3], tb6600[4]]);
-  color("White") translate([bboard[0], bboard[1], 0]) cube([bboard[2], bboard[3], 10]);
+  rotate(con_turn) color("Black") translate([tb6600[0], tb6600[1], 0]) cube([tb6600[2], tb6600[3], tb6600[4]]);
+  rotate(con_turn) color("White") translate([bboard[0], bboard[1], 0]) cube([bboard[2], bboard[3], 10]);
 }
 
 module assembly() {
@@ -405,7 +498,6 @@ module assembly() {
     base_ring();
     top_bridge();
     v_console();
-    v_spacers();
   }
   boxes();
 }
@@ -422,7 +514,12 @@ else if (part == "motor_cradle") translate([0, 0, crad_top]) rotate([180, 0, 0])
 else if (part == "base_ring") base_ring();
 else if (part == "top_bridge") translate([0, 0, bridge_top]) rotate([180, 0, 0]) top_bridge();              // top face down
 else if (part == "control_console") rotate([180 - con_tilt, 0, 0]) translate([0, 0, -con_h0]) control_console(); // panel face down
-else if (part == "drive_spacer") translate([0, 0, spacer_t / 2]) rotate([0, 90, 0]) drive_spacer();       // on its side
+else if (part == "power_box") power_box();
+else if (part == "power_lid") translate([0, 0, pw_z + pw_lid]) rotate([180, 0, 0]) power_lid();           // top face down
+else if (part == "power_fit_test") power_fit_test();
+else if (part == "v_power_box") power_box();
+else if (part == "v_power_lid") power_lid();
+else if (part == "v_transformer") v_transformer();
 else if (part == "cube_attachment") translate([0, 0, att_len]) rotate([-90, 0, 0]) attachment_raw();      // cube end down
 else if (part == "v_servo") v_servo();
 else if (part == "v_nema") v_nema();
@@ -437,7 +534,6 @@ else if (part == "v_cradle") motor_cradle();
 else if (part == "v_ring") base_ring();
 else if (part == "v_bridge") top_bridge();
 else if (part == "v_console") v_console();
-else if (part == "v_spacers") v_spacers();
 else if (part == "info") echo(str("{",
   "\"Hc\":", Hc, ",\"cube\":", cube_size, ",\"half\":", half, ",\"att_outer\":", att_outer, ",\"hole_bottom\":", hole_bottom,
   ",\"neck_d\":", neck_d, ",\"neck_end\":", neck_end, ",\"drive_od\":", drive_od, ",\"drive_end\":", drive_end,
@@ -454,6 +550,9 @@ else if (part == "info") echo(str("{",
   ",\"top_plate_z\":", top_plate_z, ",\"bracket_top\":", bracket_top, ",\"bridge_w\":", bridge_w, ",\"bridge_low\":", bridge_low,
   ",\"bridge_in\":", bridge_in, ",\"bridge_out\":", bridge_out, ",\"clamp_y\":", clamp_y, ",\"clamp_z\":", clamp_z,
   ",\"plat\":", plat, ",\"conv\":", conv, ",\"drive_x0\":", drive_x0, ",\"drive_y0\":", drive_y0, ",\"pitch\":", pitch,
-  ",\"drive_d\":", drive_d, ",\"drive_h\":", drive_h, ",\"jbox\":", jbox, ",\"tb6600\":", tb6600, ",\"bboard\":", bboard,
+  ",\"drive_d\":", drive_d, ",\"drive_h\":", drive_h, ",\"room\":", room, ",\"con_turn\":", con_turn, ",\"tb6600\":", tb6600, ",\"bboard\":", bboard,
   ",\"console_xy\":", console_xy, ",\"con_w\":", con_w, ",\"con_run\":", con_run, ",\"con_top\":", con_top, ",\"con_h0\":", con_h0,
-  ",\"con_tilt\":", con_tilt, ",\"lcd_v\":", lcd_v, ",\"joy_v\":", joy_v, "}"));
+  ",\"tr_r\":", tr_r, ",\"tr_wall\":", tr_wall, ",\"tr_od\":", tr_od, ",\"tr_ring\":", tr_ring, ",\"pw_floor\":", pw_floor, ",\"pw_x\":", [pw_x0, pw_x1], ",\"pw_y\":", pw_y, ",\"pw_y0\":", pw_y0,
+  ",\"pw_t\":", pw_t, ",\"pw_z\":", pw_z, ",\"pw_lid\":", pw_lid, ",\"pw_mid\":", pw_mid, ",\"sw_y\":", sw_y, ",\"sw_hole\":", sw_hole, ",\"brk_y\":", brk_y, ",\"brk_d\":", brk_d,
+  ",\"plug_z\":", plug_z, ",\"plug_flange\":", plug_flange, ",\"plug_in\":", plug_in, ",\"plug_gap\":", plug_gap,
+  ",\"con_tilt\":", con_tilt, ",\"lcd_v\":", lcd_v, ",\"lcd_u\":", lcd_u, ",\"joy_u\":", joy_u, ",\"con_gap\":", con_gap, ",\"tb_gap\":", tb_gap, ",\"tb_y\":", tb_y, ",\"tb_len\":", tb_len, ",\"tb_slots\":", tb_slots, ",\"con_t\":", con_t, ",\"con_pillar\":", con_pillar, ",\"con_win\":", con_win, ",\"joy_standoff\":", joy_standoff, ",\"joy_v\":", joy_v, "}"));

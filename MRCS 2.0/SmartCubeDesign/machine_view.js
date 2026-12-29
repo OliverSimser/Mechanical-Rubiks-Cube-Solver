@@ -13,6 +13,7 @@ const P = "stl/machine/";
 $("panel").innerHTML = `<details open>
   <summary><b>MRCS 2.0 machine</b> – click to hide</summary>
   <div style="margin-bottom:6px">View: <button data-cam="machine">Machine</button> <button data-cam="elec">Electronics</button>
+  <button data-cam="ui">Console</button>
     <button data-cam="all">All</button></div>
   <label>Explode <input id="explode" type="range" min="0" max="80" value="0"></label>
   <label>Lift the top bridge off (to load the cube) <input id="lift" type="range" min="0" max="60" value="0"></label>
@@ -22,7 +23,7 @@ $("panel").innerHTML = `<details open>
   <label><input id="gMotors" type="checkbox" checked> Motors: 5 A6 servos + NEMA 17 on D</label>
   <label><input id="gPrinted" type="checkbox" checked> <span style="color:#ff8c1a">&#9632;</span> 3D-printed mounts</label>
   <label><input id="gSides" type="checkbox" checked> Side motors + brackets (untick to see the bottom servo)</label>
-  <label><input id="gPlatform" type="checkbox" checked> Platform (660 × 390)</label>
+  <label><input id="gPlatform" type="checkbox" checked> Wooden board</label>
   <label><input id="gElec" type="checkbox" checked> Electronics</label>
   <label><input id="gWires" type="checkbox" checked> Wiring</label>
   <label><input id="gLabels" type="checkbox" checked> Labels</label>
@@ -39,13 +40,13 @@ $("panel").innerHTML = `<details open>
     <tr><td><a href="${P}print/cube_attachment.stl">cube_attachment.stl</a> (your part, on the NEMA)</td><td>1</td></tr>
     <tr><td><a href="${P}print/servo_bracket.stl">servo_bracket.stl</a> (front + back: F B)</td><td>2</td></tr>
     <tr><td><a href="${P}print/servo_bracket_top.stl">servo_bracket_top.stl</a> (left + right: they carry the bridge)</td><td>2</td></tr>
-    <tr><td><a href="${P}print/bracket_stop.stl">bracket_stop.stl</a></td><td>4</td></tr>
-    <tr><td><a href="${P}print/lock_wedge.stl">lock_wedge.stl</a></td><td>4</td></tr>
     <tr><td><a href="${P}print/motor_cradle.stl">motor_cradle.stl</a> (holds the bottom servo)</td><td>1</td></tr>
     <tr><td><a href="${P}print/base_ring.stl">base_ring.stl</a> (end stops on the wood)</td><td>1</td></tr>
     <tr><td><a href="${P}print/top_bridge.stl">top_bridge.stl</a> (H shape, holds the NEMA)</td><td>1</td></tr>
-    <tr><td><a href="${P}print/control_console.stl">control_console.stl</a> (LCD + joystick)</td><td>1</td></tr>
-    <tr><td><a href="${P}print/drive_spacer.stl">drive_spacer.stl</a></td><td>6</td></tr>
+    <tr><td><a href="${P}print/control_console.stl">control_console.stl</a> (LCD + joystick, covers the TB6600)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/power_fit_test.stl">power_fit_test.stl</a> (try the wall plug in it before printing the box)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/power_box.stl">power_box.stl</a> (transformer, wall plug)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/power_lid.stl">power_lid.stl</a> (breaker + switch)</td><td>1</td></tr>
   </table>
   <details><summary><b>Notes</b>: power, printing, hardware</summary><div id="notes"></div></details>
   <details><summary>Measurements used</summary><table id="dims"></table></details>
@@ -61,16 +62,17 @@ $("notes").innerHTML = `
   for seconds anyway. Averaged over a minute it runs under 10%. 1500 VA isn't needed.</li>
 <li><b>It's an autotransformer (not isolated):</b> neither 240 V wire is a "neutral". Treat both as live.</li>
 <li><b>Cord:</b> use a 3-prong desktop PC cord (SJT, 300 V insulation), not the 2-wire laptop cord. The drives need ground (PE).
-  Check with a multimeter that the converter's 240 V outlet ground hole connects to its plug's ground pin.</li>
-<li><b>Splitting:</b> inside a 4 × 4 in PVC electrical box with a cable clamp on every cable: cord wire 1 + 5 × 14 AWG to every L1,
-  cord wire 2 + 5 × 14 AWG to every L2, green + 5 green to every PE. Six wires is over the nut's rating of 5, so pigtail
-  (nut 1: cord + jumper + 3, nut 2: jumper + 2) or use Wago 221-415 lever nuts.</li>
+  The plug's middle pin must be wired straight through to the drives' ground; check it with a multimeter.</li>
+<li><b>Power box:</b> drop the transformer in, slide the plug's flange down its groove, put the switch and breaker in the lid, then screw the lid on
+  with 4 × M5 × 25 (they cut their own thread). Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
+  Unplug it before opening.</li>
+<li><b>Splitting:</b> inside the power box, no separate electrical box. Three groups: 240 V wire 1, 240 V wire 2 and ground, each to all 5 drives.
+  Six wires is over a lever nut's 5, so use two Wago 221-415 per group with a short jumper. The 15 wires leave through the slot at the back</li>
 <li><b>Fuses / NTC dropped:</b> fine. The converter's breaker protects the cord and the 14 AWG wires, and each drive soft-starts its own
   capacitor. Keep the ground and the closed box.</li>
 <li>The thin red/green spool wire is for signals only, never 240 V.</li>
 <li><b>TB6600:</b> needs 9–42 V DC. 5 V won't run it; the Uno only sent it step/dir signals. Use a 12 V 2 A adapter.
-  <b>ESP32:</b> a 5 V USB charger. Both plug into the converter (its 120 V US outlet and second 240 V outlet work at the same time), so the
-  whole machine has one wall plug.</li>
+  <b>ESP32:</b> a 5 V USB charger. Both plug into their own 120 V outlet, since the converter's outlets aren't in the power box.</li>
 <li><b>RS485:</b> your 120 Ω resistor goes across A and B at the last drive on the chain.</li>
 </ul>
 <h4>LCD + joystick</h4>
@@ -97,13 +99,13 @@ $("notes").innerHTML = `
   still only used for mirroring and the firmware doesn't change. Orange and red stay at the back and front; green (L) is now on the right.</li>
 <li><b>Weight:</b> the cube pushes straight down the shaft with about 1.2 N. That adds roughly 0.2% of the motor's rated torque as friction.</li>
 <li><b>Mounting:</b> the cradle plate fits round the motor's Ø50 circle and bolts to its flange. Bolt the motor in first. Lay the base
-  ring on the wood, lower the cradle's feet into its cutouts, then screw both down. The cables leave through the gap at the back left.</li>
+  ring on the wood, lower the cradle's feet into its cutouts, then screw both down. The bottom motor's plugs face the wide opening, towards the transformer.</li>
 <li><b>NEMA bridge:</b> an H lying across the left and right brackets, so the cube stays open to the front and back. Its two side bars drop over
   the tops of the bracket plates; 4 × M5 × 25 clamp them, heads on the motor side, nuts in the pockets on the cube side.</li>
 </ul>
 <h4>Loading the cube</h4>
-<ol><li>Take out the 4 bridge screws and lift the bridge off, with the NEMA and its attachment on it.</li><li>Take out the 4 foot screws of each side bracket, pull the lock wedges, slide the brackets back 13 mm.</li>
-<li>Set the cube on the bottom servo, white side down, red to the front.</li><li>Push the brackets in to the base stops, push the wedges down, put the foot screws back.</li>
+<ol><li>Take out the 4 bridge screws and lift the bridge off, with the NEMA and its attachment on it.</li><li>Take out the 4 foot screws of each side bracket, slide the brackets back 13 mm.</li>
+<li>Set the cube on the bottom servo, white side down, red to the front.</li><li>Push the brackets in to the base stops, put the foot screws back.</li>
 <li>Lower the bridge so the attachment goes into the yellow centre, then tighten its 4 screws.</li></ol>
 <h4>Printing</h4>
 <table>
@@ -111,20 +113,19 @@ $("notes").innerHTML = `
 <tr><td>servo_drive ×5</td><td>PAHT-CF (best), PETG-CF</td><td>100% infill, 6 walls, 0.12–0.16 mm; motor end down; dry 8 h at 80 °C; hardened nozzle</td></tr>
 <tr><td>cube_attachment ×1</td><td>PETG or PAHT-CF</td><td>100% infill; cube end down</td></tr>
 <tr><td>servo_bracket ×2, servo_bracket_top ×2</td><td>PETG-CF or PETG</td><td>1.0 mm nozzle: 2 walls, 10% gyroid, 0.5 mm layers; plate face down; brim; no supports. PLA is fine for test fits</td></tr>
-<tr><td>bracket_stop ×4, lock_wedge ×4</td><td>PETG</td><td>4 walls, 50%; on their side</td></tr>
 <tr><td>motor_cradle ×1</td><td>PETG or PETG-CF</td><td>5 walls, 40%; plate down, legs up, no supports. Not PLA (it holds a warm servo)</td></tr>
 <tr><td>base_ring ×1</td><td>PETG</td><td>4 walls, 40%; flat</td></tr>
 <tr><td>top_bridge ×1</td><td>PETG or PLA</td><td>4 walls, 40%; top face down, no supports</td></tr>
 <tr><td>control_console ×1</td><td>PLA or PETG</td><td>3 walls, 20%; panel face down, no supports</td></tr>
-<tr><td>drive_spacer ×6</td><td>PLA or PETG</td><td>3 walls, 20%; on its side</td></tr>
+<tr><td>power_box ×1, power_lid ×1</td><td>PETG, not PLA (the transformer gets warm)</td><td>4 walls, 25%; box floor down, lid top face down, no supports</td></tr>
 </table>
 <h4>Hardware</h4>
 <ul>
 <li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 20 socket (no washers), 5 × M3 × 12 + nuts.</li>
-<li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out). Stops: 8 × #10 × 1" wood screws.</li>
-<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 8 × #10 × ¾" flat-head. Spacers, console: small wood screws / foam tape.</li>
+<li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out).</li>
+<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 8 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M4 × 16 for the TB6600's oval slots, 8 × M3 × 8 or smaller self-tapping screws for the LCD and joystick.</li>
 <li>Felt pads (0.5 mm) between each side servo and its block.</li>
-<li>4 × 4 in PVC box + cable clamps, wire nuts or Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter.</li>
+<li>6 × Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter.</li>
 </ul>`;
 
 // ---------- renderer ----------
@@ -147,8 +148,9 @@ scene.add(sun);
 
 const VIEWS = {
   machine: { pos: [300, -400, 370], target: [0, 0, 135] },
-  elec: { pos: [330, -420, 380], target: [300, 0, 60] },
-  all: { pos: [140, -720, 620], target: [140, 0, 60] },
+  elec: { pos: [330, -480, 420], target: [230, 0, 60] },
+  ui: { pos: [-520, 190, 330], target: [-60, 110, 50] },
+  all: { pos: [-330, -640, 720], target: [90, 20, 40] },
 };
 function setView(name) {
   const v = VIEWS[name];
@@ -202,8 +204,8 @@ function wire(points, color, r = 1.5) {
 }
 
 // ---------- build ----------
-const NAMES = ["v_servo", "v_nema", "v_drive", "v_attachment", "v_bracket", "v_bracket_top", "v_stop", "v_wedge", "v_cradle", "v_ring", "v_bridge",
-  "v_console", "v_spacers"];
+const NAMES = ["v_servo", "v_nema", "v_drive", "v_attachment", "v_bracket", "v_bracket_top", "v_cradle", "v_ring", "v_bridge",
+  "v_console", "v_power_box", "v_power_lid", "v_transformer"];
 Promise.all([fetch(`${P}machine.json`, { cache: "no-store" }).then(r => r.json()), ...NAMES.map(stl)])
   .then(([J, ...geos]) => build(J, Object.fromEntries(NAMES.map((n, i) => [n.slice(2), geos[i]]))))
   .catch(e => { msg.style.display = "block"; msg.textContent = "Could not load the machine files: " + e; });
@@ -283,77 +285,102 @@ function build(J, S) {
   }
   sideLabels.push(label("servo_drive: printed, on the shaft + key", [0, -J.drive_end, Hc - 24]));
 
-  // printed mounts: per side a bracket (walls + saddle), a stop and a lock wedge
+  // printed mounts: per side a bracket (walls + saddle)
   for (const yaw of [0, 90, 180, 270]) {
     const g = new THREE.Group();
     g.rotation.z = THREE.MathUtils.degToRad(yaw);
     G.printed.add(g);
     sides.push(g);
-    for (const [geo, axis, factor] of [[yaw % 180 ? S.bracket : S.bracket_top, X, 1], [S.stop, X, 1.4], [S.wedge, new THREE.Vector3(0.3, 0, 1), 1.2]]) {
+    for (const [geo, axis, factor] of [[yaw % 180 ? S.bracket : S.bracket_top, X, 1]]) {
       const mesh = new THREE.Mesh(geo, M.printed);
       g.add(mesh);
       movers.push({ obj: mesh, axis, factor });
     }
   }
-  for (const n of ["cradle", "ring", "console", "spacers"]) G.printed.add(new THREE.Mesh(S[n], M.printed));
+  for (const n of ["cradle", "ring", "console"]) G.printed.add(new THREE.Mesh(S[n], M.printed));
   const bridge = new THREE.Mesh(S.bridge, M.printed);
   G.printed.add(bridge);
   movers.push({ obj: bridge, axis: Z, factor: 1, lift: true });
-  sideLabels.push(label("servo_bracket: block under the motor", [J.saddle_x0 + 20, -J.bracket_w / 2 - 8, J.saddle_top - 25]),
-    label("bracket_stop + lock_wedge", [J.stop_x, -30, 50]));
+  sideLabels.push(label("servo_bracket: block under the motor", [J.saddle_x0 + 20, -J.bracket_w / 2 - 8, J.saddle_top - 25]));
   label("motor_cradle: round the bottom servo's Ø50 circle", [J.crad_out, -J.crad_out / 2, J.crad_top - 5]);
   label("base_ring (end stops)", [J.base_half - 10, -J.base_half + 5, 10]);
   movers.push({ obj: label("top_bridge: H clamped on the L and R brackets", [J.bridge_out, -J.bracket_w / 2, J.top_plate_z + 8]), axis: Z, factor: 1, lift: true });
-  label("drive_spacer ×6", [J.drive_x0 - J.pitch / 2, J.drive_y0 + J.drive_d + 5, 32]);
 
   // one platform
   const [px0, px1, py0, py1] = J.plat;
   box([px1 - px0, py1 - py0, 18], (px0 + px1) / 2, (py0 + py1) / 2, -18, M.wood, G.platform);
-  label(`Platform ${px1 - px0} × ${py1 - py0} mm (18 mm plywood)`, [px0 + 90, py0, 0]);
+  label("Board (front and left edges measured, the rest a guess)", [px0 + 90, py0, 0]);
 
   // ---------- electronics (box sizes: datasheet where known, otherwise typical; see "Measurements used") ----------
-  const [cx0, cy0, cw, cd, ch] = J.conv;
-  box([cw, cd, ch], cx0 + cw / 2, cy0 + cd / 2, 0, mat(0x2b2f33, 0.5, 0.4));
-  const uni1 = cx0 + 40, uni2 = cx0 + 85, us = cx0 + 135;
-  for (const x of [uni1, uni2, us]) box([34, 3, 34], x, cy0 - 1.5, 103, mat(0xdee2e6));
-  box([16, 3, 22], cx0 + 182, cy0 - 1.5, 110, mat(0xc92a2a));
-  box([24, 28, 26], uni1, cy0 - 14, 107, mat(0x111111));
-  box([40, 30, 50], uni2, cy0 - 15, 95, mat(0x222222));
-  box([28, 26, 32], us, cy0 - 13, 104, mat(0xf8f9fa));
-  label("LVYUAN 800 W converter (21.5 × 18 × 18 cm)", [cx0 + cw / 2, cy0 + cd / 2, ch + 12]);
-  label("240 V outlet → 3-prong cord", [uni1, cy0 - 30, 150]);
-  label("12 V 2 A adapter", [uni2, cy0 - 30, 160]);
-  label("5 V USB charger (120 V outlet)", [us + 20, cy0 - 30, 145]);
+  // power box: round holder with the transformer, plug on the right, breaker + switch in the lid (lid lifts with Explode)
+  const [cx0, cy0] = J.conv;
+  const pw = new THREE.Group();
+  pw.position.set(cx0 + J.conv[2] / 2, cy0 + J.conv[2] / 2, 0);
+  pw.rotation.z = Math.PI / 2;
+  G.printed.add(pw);
+  const pwElec = new THREE.Group();
+  pwElec.position.copy(pw.position);
+  pwElec.rotation.z = Math.PI / 2;
+  G.elec.add(pwElec);
+  pw.add(new THREE.Mesh(S.power_box, M.printed));
+  pwElec.add(new THREE.Mesh(S.transformer, mat(0x8a5a3c, 0.4, 0.4)));
+  const pLid = new THREE.Mesh(S.power_lid, M.printed), onLid = new THREE.Group();
+  pw.add(pLid);
+  pwElec.add(onLid);
+  const lidTop = J.pw_z + J.pw_lid, blk = mat(0x1b1b1b, 0.1, 0.6);
+  box([31, 25.3, 2], J.pw_mid, J.sw_y, lidTop, blk, onLid);
+  box([22, 17, 5], J.pw_mid, J.sw_y, lidTop + 1, mat(0xff3b1f, 0, 0.4), onLid);
+  box([25.9, 21.4, 20], J.pw_mid, J.sw_y, lidTop - 20, blk, onLid);
+  box([28, 13, 22.7], J.pw_mid, J.brk_y, J.pw_z + 1 - 22.7, blk, onLid);
+  for (const [d, h, z] of [[18, 4, lidTop], [10, 9, J.pw_z + 1]]) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, h, 32), mat(0x2b2b2b, 0.1, 0.5));
+    c.rotation.x = Math.PI / 2;
+    c.position.set(J.pw_mid, J.brk_y, z + h / 2);
+    onLid.add(c);
+  }
+  const fy = -J.pw_y - J.plug_in - J.plug_flange[2] / 2;
+  box([J.plug_flange[0], J.plug_flange[2], J.plug_flange[1]], J.pw_mid, fy, J.plug_z, blk, pwElec);
+  box([26, 16, 19.2], J.pw_mid, fy + 9.4, J.plug_z + 1.9, blk, pwElec);
+  for (const o of [pLid, onLid]) movers.push({ obj: o, axis: Z, factor: 1 });
+  const at = (x, y, z) => [pw.position.x - y, pw.position.y + x, z];
+  const plugAt = at(J.pw_mid, J.pw_y0, J.plug_z + J.plug_flange[1] / 2), outAt = at(J.pw_x[1], 0, 13);
+  label("power_box: transformer, wall plug, breaker, switch", at(0, 0, 90));
+  label("120 V in", at(J.pw_mid, J.pw_y0 - 25, J.plug_z + 10));
+  label("240 V + ground to the drives", at(J.pw_x[1] + 16, 0, 20));
+  const uni2 = 330, us = 376, ady = 170;
+  box([40, 24, 30], uni2, ady, 0, mat(0x222222));
+  box([28, 24, 26], us, ady, 0, mat(0xf8f9fa));
+  label("12 V 2 A adapter + 5 V USB charger (their own 120 V outlet)", [(uni2 + us) / 2, ady, 44]);
 
   const drives = [];
-  "URFLB".split("").forEach((f, k) => {
-    const cx = J.drive_x0 + k * J.pitch, y0 = J.drive_y0;
-    box([40, J.drive_d, J.drive_h], cx, y0 + J.drive_d / 2, 0, M.drive);
-    box([30, 2, 16], cx, y0 - 1, 140, mat(0x111111));
-    box([8, 2, 4], cx - 6, y0 - 1.5, 147, mat(0xff3333, 0, 0.3));
-    box([12, 6, 12], cx + 10, y0 - 3, 112, mat(0x495057));
-    box([30, 6, 14], cx, y0 - 3, 86, mat(0x343a40));
-    box([16, 12, 12], cx, y0 - 6, 54, mat(0xadb5bd));
-    box([34, 6, 30], cx, y0 - 3, 4, mat(0x2b8a3e));
-    label(`A6-400RS – ${f}`, [cx, y0 + J.drive_d / 2, J.drive_h + 12]);
-    drives.push({ f, k, cx, l1: [cx - 12, y0 - 6, 26], l2: [cx - 5, y0 - 6, 26], pe: [cx + 13, y0 - 6, 26],
-      mot: [cx + 4, y0 - 6, 12], enc: [cx, y0 - 12, 60], rs: [cx + 10, y0 - 6, 118] });
+  "URFLB".split("").forEach((f, k) => {   // side by side, screwed to the board, front panel (display, terminals) up, network sockets to the front
+    const cx = J.drive_x0 + k * J.pitch, y0 = J.drive_y0, z = J.drive_h;
+    box([39.4, J.drive_d, z], cx, y0 + J.drive_d / 2, 0, M.drive);
+    box([30, 18, 2], cx, y0 + 12, z, mat(0x111111));
+    box([22, 34, 6], cx, y0 + 62, z, mat(0x495057));
+    box([16, 10, 5], cx, y0 + 100, z, mat(0xadb5bd));
+    box([22, 34, 18], cx, y0 + 145, z, mat(0x111111));
+    box([14, 3, 30], cx + 5, y0 - 1, 80, mat(0xadb5bd));
+    label(`A6-400RS – ${f}`, [cx, y0 + 10 + k * 26, z + 14]);
+    drives.push({ f, k, cx, l1: [cx - 6, y0 + 160, z + 14], l2: [cx, y0 + 160, z + 14], pe: [cx + 6, y0 + 160, z + 14],
+      mot: [cx, y0 + 134, z + 18], enc: [cx, y0 + 100, z + 6], rs: [cx + 5, y0 - 4, 95] });
   });
 
-  const [jx, jy, js, jh] = J.jbox;
-  box([js, js, jh], jx + js / 2, jy + js / 2, 0, mat(0x868e96, 0.1, 0.6));
-  box([js + 4, js + 4, 3], jx + js / 2, jy + js / 2, jh, mat(0xadb5bd));
-  label("4×4 in electrical box: L1 / L2 / ground splits", [jx + js / 2, jy + js / 2, jh + 14]);
-
+  // console, TB6600 and breadboard: laid out as the user sees them, then turned to the board's left edge next to the drives
+  const ui = new THREE.Group(), turn = THREE.MathUtils.degToRad(J.con_turn);
+  ui.rotation.z = turn;
+  G.elec.add(ui);
+  const uw = p => new THREE.Vector3(...p).applyAxisAngle(Z, turn).toArray();
   const [tx, ty, tw, td, th] = J.tb6600;
-  box([tw, td, th], tx + tw / 2, ty + td / 2, 0, mat(0x1b1b1b));
-  label("TB6600 (12 V)", [tx + tw / 2, ty + td / 2, th + 10]);
+  box([56, td, th], tx + tw - 28, ty + td / 2, 0, mat(0x1b1b1b), ui);
+  box([15, 61.5, 22], tx + 7.5, ty + 45.8, 4, mat(0x2b8a3e), ui);
+  label("TB6600 (12 V), hidden under the console", uw([tx, ty + td - 10, 20]));
 
   const [bx, by, bw, bd] = J.bboard;
-  box([bw, bd, 10], bx + bw / 2, by + bd / 2, 0, mat(0xf1f3f5));
+  box([bw, bd, 10], bx + bw / 2, by + bd / 2, 0, mat(0xf1f3f5), ui);
   const esp = [bx + bw / 2, by + 60, 16], rs = [bx + bw / 2, by + 130, 15];
-  box([26, 69, 6], esp[0], esp[1], 10, mat(0x1c3d2a)); label("ESP32-S3 (Freenove WROOM)", [esp[0], esp[1], 32]);
-  box([14, 44, 5], rs[0], rs[1], 10, mat(0x1864ab)); label("RS485 module", [rs[0] + 20, rs[1], 26]);
+  box([26, 69, 6], esp[0], esp[1], 10, mat(0x1c3d2a), ui); label("ESP32-S3 (Freenove WROOM)", uw([esp[0], esp[1], 32]));
+  box([14, 44, 5], rs[0], rs[1], 10, mat(0x1864ab), ui); label("RS485 module", uw([rs[0] + 20, rs[1], 26]));
 
   const t = THREE.MathUtils.degToRad(J.con_tilt), [kx, ky] = J.console_xy;
   const onPanel = (u, v, n) => new THREE.Vector3(kx + u, ky + v * Math.cos(t) - n * Math.sin(t), J.con_h0 + v * Math.sin(t) + n * Math.cos(t));
@@ -361,53 +388,51 @@ function build(J, S) {
     const o = new THREE.Mesh(geo, m);
     o.position.copy(onPanel(u, v, n));
     o.rotation.x = cyl ? t + Math.PI / 2 : t;
-    G.elec.add(o);
+    ui.add(o);
   };
-  panelMesh(new THREE.BoxGeometry(71, 24, 6), mat(0x222222), J.con_w / 2, J.lcd_v, 0.5);
-  panelMesh(new THREE.BoxGeometry(64, 14, 1), mat(0x74c0fc, 0, 0.3), J.con_w / 2, J.lcd_v, 3.6);
-  panelMesh(new THREE.CylinderGeometry(2, 2, 16), mat(0x333333), J.con_w / 2, J.joy_v, 4, true);
-  panelMesh(new THREE.CylinderGeometry(12, 12, 8, 32), mat(0x222222), J.con_w / 2, J.joy_v, 14, true);
-  label("16×2 LCD + joystick, tilted 35°", onPanel(J.con_w / 2, 105, 22).toArray());
+  panelMesh(new THREE.BoxGeometry(71, 24, 6), mat(0x222222), J.lcd_u, J.lcd_v, 0.5);
+  panelMesh(new THREE.BoxGeometry(64, 14, 1), mat(0x74c0fc, 0, 0.3), J.lcd_u, J.lcd_v, 3.6);
+  panelMesh(new THREE.CylinderGeometry(2, 2, 16), mat(0x333333), J.joy_u, J.joy_v, 4, true);
+  panelMesh(new THREE.CylinderGeometry(12, 12, 8, 32), mat(0x222222), J.joy_u, J.joy_v, 12, true);
+  label("Control console: 16×2 LCD + joystick, tilted 20°", uw(onPanel(J.con_w / 2, 105, 14).toArray()));
 
   // ---------- wiring ----------
   const RED = 0xe03131, RED2 = 0xb02525, GREEN = 0x2fb344;
-  wire([[cx0 + cw / 2, cy0 + cd, 60], [cx0 + cw / 2, py1 + 40, 20], [px1 + 60, py1 + 60, -40]], 0x111111, 3);   // converter -> wall
-  wire([[uni1, cy0 - 28, 120], [uni1, cy0 - 12, 30], [250, -196, 20], [189, -150, 14], [189, 0, 40],
-    [189, 70, 24], [jx + js, jy + js / 2, 25]], 0x111111, 3);                                                // 240 V cord -> box
-  for (const d of drives) {
-    const o = d.k * 3, a = [jx + js, jy + js - 15 - o, 18], b = [194, 36 - o, 10];
-    wire([a, b, [d.l1[0], 30, 20], d.l1], RED, 1.6);
-    wire([[a[0], a[1] - 2, a[2]], [b[0], b[1] - 2, b[2]], [d.l2[0], 28, 20], d.l2], RED2, 1.6);
-    wire([[a[0], a[1] - 4, a[2]], [b[0], b[1] - 4, b[2]], [d.pe[0], 26, 20], d.pe], GREEN, 1.4);
+  wire([plugAt, [plugAt[0] + 30, plugAt[1], plugAt[2]], [px1 - 10, plugAt[1] - 20, 14], [px1 + 60, plugAt[1] - 20, -40]], 0x111111, 3);   // plug -> wall
+  const dBack = J.drive_y0 + J.drive_d, dRight = J.drive_x0 + 4 * J.pitch + 20;
+  for (const d of drives) for (const [n, end, colour] of [[0, d.l1, RED], [1, d.l2, RED2], [2, d.pe, GREEN]]) {   // split inside the power box, 3 wires to each drive
+    const o = d.k * 3 + n - 7;
+    wire([[outAt[0] + o * 2, outAt[1] - 8, outAt[2]], [outAt[0] + o * 2 + 10, outAt[1] + 16, 12], [dRight + 10 + n * 3, J.drive_y0 + 10, 14 + d.k * 4],
+      [dRight + 10 + n * 3, dBack - 12, J.drive_h - 10 + d.k * 3], [dRight - 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], [end[0] + 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], end], colour, 1.3);
   }
-  wire([[uni2, cy0 - 30, 98], [uni2 - 5, -200, 8], [190, -189, 8], [-20, -188, 40], [-70, -186, 20], [tx + tw, ty + td / 2, 18]], 0xff6b6b, 1.6);
-  wire([[us, cy0 - 26, 104], [us - 5, -198, 8], [bx + bw + 4, -170, 8], [esp[0], esp[1] - 36, 14]], 0xdddddd, 1.5);
-  wire([[esp[0], esp[1] + 36, 14], [rs[0], rs[1] - 24, 14]], 0xb07cff, 1.2);
-  const chain = [[rs[0], rs[1] + 24, 14], ...drives.map(d => d.rs)];
-  wire([chain[0], [rs[0] + 5, 10, 60], [drives[0].cx - 10, 30, 110], chain[1]], 0xb07cff, 1.2);
+  const by1 = py1 - 4;                                               // low-voltage wires: along the board's back edge, behind the drives
+  wire([[uni2 - 20, ady, 12], [306, 222, 6], [290, by1, 5], [80, by1, 5], [-50, by1 - 6, 6], uw([tx - 40, ty + 74, 18]), uw([tx + 2, ty + 74, 14])], 0xff6b6b, 1.6);
+  wire([[us - 14, ady + 6, 12], [320, 226, 6], [296, by1 + 2.5, 5], [80, by1 + 2.5, 5], [-110, by1, 6], [-148, 222, 10], uw([esp[0], esp[1] - 50, 14]), uw([esp[0], esp[1] - 36, 14])], 0xdddddd, 1.5);
+  wire([uw([esp[0], esp[1] + 36, 14]), uw([rs[0], rs[1] - 24, 14])], 0xb07cff, 1.2);
+  const chain = [uw([rs[0], rs[1] + 24, 14]), ...drives.map(d => d.rs)];
+  wire([chain[0], [30, 188, 14], [66, 172, 14], [72, 130, 16], [73, 72, 40], [drives[0].cx - 10, 44, 92], chain[1]], 0xb07cff, 1.2);
   for (let i = 1; i + 1 < chain.length; i++) {
     const a = chain[i], b = chain[i + 1];
     wire([a, [(a[0] + b[0]) / 2, a[1] - 14, a[2] - 12], b], 0xb07cff, 1.2);
   }
   label("120 Ω across A/B here (you add it)", [drives[4].rs[0] + 15, drives[4].rs[1] - 10, drives[4].rs[2] + 14]);
-  wire([[esp[0] - 13, esp[1] - 20, 14], [188, -186, 10], [-20, -187, 42], [-60, -184, 14], [tx + tw, ty + 20, 22]], 0xffd60a, 1.2);
+  wire([[esp[0] + 13, esp[1] - 10, 16], [-164, ty + 25, 22], [tx + 2, ty + 25, 14]].map(uw), 0xffd60a, 1.2);
   const nz = Hc + J.nema_face + J.nema_len - 6;
-  wire([[tx + tw / 2, ty + td, 18], [tx + tw / 2 + 10, ty + td + 14, 40], [-66, -66, 150], [-58, -58, nz - 15],
-    [-J.nema_sq / 2 - 2, -8, nz]], 0xf77f00, 2);                                                             // up the front-left corner
-  wire([[esp[0] - 13, esp[1] + 10, 14], [189, -120, 22], [kx + J.con_w / 2 + 20, ky + J.con_run + 12, 14],
-    [kx + J.con_w / 2, ky + J.con_run - 2, 8]], 0x52b788, 1.2);
+  wire([...[[tx + 2, ty + 62, 14], [-164, ty + 72, 24], [-163, -57, 40], [-100, -54, 70], [-66, -66, 150], [-58, -58, nz - 15]].map(uw),
+    [-J.nema_sq / 2 - 2, 8, nz]], 0xf77f00, 2);                                                              // up the corner between the R and B brackets
+  wire([[esp[0] + 13, esp[1] + 14, 16], [-164, esp[1] + 16, 26], [kx + 12, esp[1] + 18, 38], onPanel(J.lcd_u - 10, J.lcd_v, -12).toArray()].map(uw), 0x52b788, 1.2);
 
   // servo cables: drive -> its motor's connectors (3 m cables come with the kit)
   const conn = f => new THREE.Vector3(-J.servo_sq / 2 - 15, 0, J.servo_face + 66).applyMatrix4(motorMatrix(f));
   const route = {
-    U: c => [[120, 192, 30], [-60, 188, 30], [-100, 100, 14], [c.x - 22, c.y + 22, c.z]], L: c => [[175, 60, 140], [c.x + 10, 10, c.z + 30]],
-    B: c => [[150, 150, 110], [20, c.y + 10, c.z + 30]], R: c => [[120, 196, 60], [-120, 196, 80], [c.x - 10, 20, c.z + 30]],
-    F: c => [[189, -40, 60], [100, -110, 150], [20, c.y - 10, c.z + 30]],
+    U: c => [[84, 62, 215], [112, 0, 222], [88, -60, 190], [66, -66, 70], [c.x + 20, c.y - 20, c.z + 4]], L: c => [[78, 70, 215], [c.x, 40, c.z + 25]],
+    B: c => [[70, 180, 215], [20, c.y + 10, c.z + 30]], R: c => [[60, 190, 220], [-120, 170, 200], [c.x - 10, 20, c.z + 30]],
+    F: c => [[80, 60, 225], [110, -40, 235], [100, -110, 220], [20, c.y - 10, c.z + 30]],
   };
   for (const d of drives) {
-    const c = conn(d.f), via = route[d.f](c), start = [194, 40 - d.k * 3, 30];
-    wire([d.mot, [d.mot[0], 34, 10], start, ...via, c.toArray()], 0x111111, 2.6);
-    wire([d.enc, [d.enc[0], 30, 50], [start[0], start[1] + 4, start[2] + 6], ...via.map(p => [p[0] + 5, p[1] + 5, p[2]]), c.toArray()], 0x8899a6, 1.8);
+    const c = conn(d.f), via = route[d.f](c), start = [82, 170 - d.k * 4, 178 + d.k * 2];
+    wire([d.mot, [d.mot[0] - 6, d.mot[1] - 8, 178 + d.k * 2], start, ...via, c.toArray()], 0x111111, 2.6);
+    wire([d.enc, [d.enc[0] - 6, d.enc[1] + 6, 172], [start[0], start[1] - 6, start[2] - 3], ...via.map(p => [p[0] + 5, p[1] + 5, p[2]]), c.toArray()], 0x8899a6, 1.8);
   }
 
   // measurements panel
@@ -415,11 +440,11 @@ function build(J, S) {
     ["Cube", "55.5 mm", "you"], ["Servo flange / length", `${J.servo_sq} / ${J.servo_len} mm`, "you"],
     ["Servo PCD / holes / spigot", "Ø70 / 4×Ø5.5 / Ø50×3", "A6M60 drawing"],
     ["Servo shaft", "Ø14 h6 × 30, 5 mm key 14 long (16 over key), M5 × 10 thread", "A6M60 drawing"],
-    ["A6-400RS drive", "170 × 150 × 40", "StepperOnline"], ["LVYUAN 800 W converter", "215 × 180 × 180, 3 kg", "Amazon listing"],
+    ["A6-400RS drive", "170 × 150 × 40", "StepperOnline"], ["Space for the power box", "130 × 220", "you"], ["Transformer (LVYUAN 800 W)", "Ø111.1, hole 48; height 50 is a guess", "you"], ["Wall plug flange", "30.7 × 23 × 2.8", "ASSUMED"],
     ["17HE19-2004S", "42.3² × 48, Ø5 D × 24, M3 on 31", "datasheet"], ["Attachment (NEMA, D)", "16.2 block, 5 mm D hole 10.5 deep", "your STL"],
     ["Cube centre height", `${J.Hc} mm`, "computed"], ["Servo flange from cube centre", `${J.servo_face} mm`, "computed"],
     ["NEMA face from cube centre", `${J.nema_face} mm`, "computed"], ["Top bridge", `${2 * J.bridge_out} × ${J.bracket_w} mm`, "computed"],
-    ["TB6600", "96 × 71 × 37", "ASSUMED"], ["Joystick module holes", "26.5 × 20, M3", "ASSUMED"],
+    ["TB6600", "95.75 long; 71 × 37 and 88 slot spacing not measured", "you / listing"], ["Space for the console", "99.23 × 104.33", "you"], ["Joystick module holes", "26.5 × 20, M3", "ASSUMED"],
     ["LCD 1602", "80 × 36, holes 75 × 31, bezel 71.2 × 24", "typical"], ["Breadboard / ESP32 board", "165×55 / 69×26", "typical"],
   ];
   $("dims").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td${r[2] === "ASSUMED" ? ' style="color:#ffa94d"' : ""}>${r[2]}</td></tr>`).join("");

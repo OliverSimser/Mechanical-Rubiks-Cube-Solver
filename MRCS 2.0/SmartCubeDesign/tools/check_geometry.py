@@ -9,7 +9,7 @@ R0, R1, R2 = 20, 32, 40
 g = 0.35; centre_lift = 1.0
 core_wall = 2.4; boss_r = 3.6; insert_d = 4.0; insert_depth = 6.5
 sensor_r = 5.8; sensor_w = 3.2; sensor_l = 4.4; sensor_skin = 1.65; leg_relief = 1.3; leg_slot = 3.5; leg_drop = 0.6; sensor_angles = [-22.5, 112.5]
-sensor_grip = 3.98; magnet_grip = 3.9; boss_z = 12.0         # push-fit ribs / pads; the holder cone round each boss starts at boss_z
+sensor_grip = 3.98; sensor_depth = 1.6; magnet_grip = 3.9; boss_z = 12.0         # push-fit ribs / pads; the holder cone round each boss starts at boss_z
 magnet_d = 4.4; magnet_h = 2.2; magnet_r = 5.8
 screw_d = 3.4; bore_d = 8; bore_floor = 30.5; cap_d = 14; cap_h = 2.5
 round_sphere = 0.92 * H * math.sqrt(3); round_cyl = 0.97 * H * math.sqrt(2)
@@ -118,8 +118,10 @@ check("pads squeeze the sensor (total)", SENSOR[0] - sensor_grip, 0.05)
 check("pads squeeze the sensor, not too much", SENSOR[0] - sensor_grip, 0.2, "max")
 check("leg slot vs the 3 legs (3.0 mm)", leg_slot - 3.0, 0.4)
 check("leg slot stops the body (total)", SENSOR[0] - leg_slot, 0.4)
-# holder walls: the cone's underside at the middle of the sensor must be below the sensor's back
-check("holder wall reaches past the sensor's back (at its middle)", (zo - sensor_skin - SENSOR[2]) - (boss_z + sensor_r - boss_r), 0.5)
+# holder walls: the cone must reach down to the open end of the sensor hole
+check("holder cone reaches the edge of the hole (outer end of the pads)", (zo - sensor_skin - sensor_depth) - (boss_z + sensor_r + sensor_w / 2 - boss_r - 0.2), 0.05)
+check("sensor flush in its hole: hole depth minus body", sensor_depth - SENSOR[2], 0.03)
+check("sensor flush in its hole, not deeper than needed", sensor_depth - SENSOR[2], 0.15, "max")
 def skin(x, y, z): return r_out - math.sqrt(x * x + y * y + z * z)
 check("thinnest wall over the pocket (outer corner)", skin(sensor_r + sensor_w / 2, sensor_l / 2, zo - sensor_skin), 0.8)
 check("thinnest wall over the leg relief", skin(sensor_r + sensor_w / 2 + leg_relief, sensor_l / 2, zo - sensor_skin - leg_drop), 0.8)

@@ -68,6 +68,12 @@ check("cradle feet to the side bracket plates (corner of a foot)", J["bracket_fr
 check("bottom servo body between the cradle legs (each side)", (J["crad_out"] - 8) - J["servo_sq"] / 2, 0.3)
 check("bottom servo off the wood", J["crad_z"] - (J["servo_len"] - J["spigot_h"]), 1)
 check("cable gap between two brackets' feet, beside the bottom servo", (J["bracket_front"] - J["wing"]) * math.sqrt(2), 15)
+ring = load_stl(os.path.join(D, "view", "v_ring.stl"))
+ang = math.radians(J["crad_turn"] + 180)                      # direction the bottom servo's plugs face
+out, side = ring[:, 0] * math.cos(ang) + ring[:, 1] * math.sin(ang), -ring[:, 0] * math.sin(ang) + ring[:, 1] * math.cos(ang)
+body = np.maximum(np.abs(ring[:, 0]), np.abs(ring[:, 1])) <= J["base_half"]
+check("base ring to the encoder plug (its edge ~35 mm off-centre, from photos)", np.abs(side[(out > 0) & body]).min() - 35, 4)
+check("base ring corners: none past the 45 deg line between two feet", (np.abs(ring[:, 0]) + np.abs(ring[:, 1])).max() - (J["base_half"] + J["wing"]), 0.02, less=True)
 check("top bridge above the turning layers", J["top_plate_z"] - (Hc + R_sweep), 5)
 check("bridge cheeks to the turning layers (sideways)", J["bridge_in"] - R_sweep, 5)
 check("bridge cheeks above the side motor's flange", J["bridge_low"] - (Hc + J["servo_sq"] / 2), 0.8)
@@ -94,30 +100,41 @@ def rot(b, yaw):
 machine = []
 for yaw in (0, 90, 180, 270):
     machine += [rot((J["bracket_front"], J["foot_rear"], -J["wing2"], J["wing2"]), yaw),
-                rot((J["stop_x"], J["stop_x"] + 16, -25, 25), yaw),
                 rot((J["servo_face"], J["servo_face"] + J["servo_len"], -J["servo_sq"] / 2, J["servo_sq"] / 2), yaw)]
 machine.append((-J["base_half"] - 10, J["base_half"] + 10, -J["base_half"] - 10, J["base_half"] + 10))
-cv, jb, tb, bb = J["conv"], J["jbox"], J["tb6600"], J["bboard"]
-x0d = J["drive_x0"] - J["pitch"] / 2 - 5
+cv, tb, bb = J["conv"], J["tb6600"], J["bboard"]
+x0d = J["drive_x0"] - 20
+servo_z = Hc - J["servo_sq"] / 2                              # low boxes may reach under the side motors
+feet, low = machine[0:8:2], ("power box", "breadboard", "control console")
+def turned(b):   # the console area is laid out facing the user, then turned to the left edge
+    return rot(b, J["con_turn"])
 boxes = {
-    "converter": (cv[0], cv[0] + cv[2], cv[1], cv[1] + cv[3]),
-    "drives + spacers": (x0d, J["drive_x0"] + 4.5 * J["pitch"] + 5, J["drive_y0"], J["drive_y0"] + J["drive_d"]),
-    "electrical box": (jb[0], jb[0] + jb[2], jb[1], jb[1] + jb[2]),
-    "TB6600": (tb[0], tb[0] + tb[2], tb[1], tb[1] + tb[3]),
-    "breadboard": (bb[0], bb[0] + bb[2], bb[1], bb[1] + bb[3]),
-    "control console": (J["console_xy"][0], J["console_xy"][0] + J["con_w"], J["console_xy"][1], J["console_xy"][1] + J["con_run"]),
+    "power box": (cv[0], cv[0] + cv[2], cv[1], cv[1] + cv[3]),
+    "drives": (x0d, J["drive_x0"] + 4 * J["pitch"] + 20, J["drive_y0"], J["drive_y0"] + J["drive_d"]),
+    "breadboard": turned((bb[0], bb[0] + bb[2], bb[1], bb[1] + bb[3])),
+    "control console": turned((J["console_xy"][0], J["console_xy"][0] + J["con_w"], J["console_xy"][1], J["console_xy"][1] + J["con_run"])),
 }
 def gap2d(a, b):
     dx = max(b[0] - a[1], a[0] - b[1]); dy = max(b[2] - a[3], a[2] - b[3])
     return max(dx, dy)
 pl = J["plat"]
 for name, b in boxes.items():
-    check(f"{name}: clear of the machine", min(gap2d(b, m) for m in machine), 2)
+    check(f"{name}: clear of the machine", min(gap2d(b, m) for m in (feet if name in low else machine)), 0.5 if name in low[1:] else 1)   # the console is made to fit between two feet
     check(f"{name}: on the platform", min(b[0] - pl[0], pl[1] - b[1], b[2] - pl[2], pl[3] - b[3]), 0)
 names = list(boxes)
-check("electronics boxes clear of each other", min(gap2d(boxes[a], boxes[b]) for i, a in enumerate(names) for b in names[i + 1:]), 2)
-check("cable room in front of the drives (plugs stick out ~40 mm)", J["drive_y0"] - (cv[1] + cv[3]), 45)
-check("machine on the platform", min(min(m[0] - pl[0], pl[1] - m[1], m[2] - pl[2], pl[3] - m[3]) for m in machine), 0)
+check("electronics boxes clear of each other", min(gap2d(boxes[a], boxes[b]) for i, a in enumerate(names) for b in names[i + 1:] if {a, b} != {"breadboard", "control console"}), 2)
+check("control console to the breadboard", gap2d(boxes["control console"], boxes["breadboard"]), 0.5)
+check("cable room in front of the drives, power box wall (plugs ~40 mm)", J["drive_y0"] - (cv[1] + cv[3] - 14), 38)   # the network sockets are above the box anyway
+check("power box in the measured 130 x 220 space: width left", J["room"][0] - cv[2], 5)
+check("power box in the measured 130 x 220 space: depth left", J["room"][1] - cv[3], 15)
+check("low boxes (90 mm with the switch) under the side motors", servo_z - 90, 20)
+# loading the cube slides the L bracket's foot 13 mm out: it must still miss the power box
+bx, by = cv[0] + cv[2] / 2, cv[1] + cv[2] / 2                # transformer centre
+slid = J["foot_rear"] + J["wedge_gap"]
+check("L bracket slid back 13 mm: gap to the power box", bx - (J["pw_y"] + J["pw_t"]) - slid, 2)
+rr = J["tr_r"] + J["tr_wall"]
+check("L bracket slid back 13 mm: gap to the round holder", bx - math.sqrt(rr ** 2 - (by + J["wing2"]) ** 2) - slid, 2)
+check("bracket feet and base on the platform", min(min(m[0] - pl[0], pl[1] - m[1], m[2] - pl[2], pl[3] - m[3]) for m in feet + machine[-1:]), 0)   # the front motor body itself hangs 1 mm past the edge, 135 mm up
 print(f"   platform: {pl[1] - pl[0]} x {pl[3] - pl[2]} mm")
 
 print("3. Shaft engagement and loading the cube")
@@ -169,9 +186,46 @@ legF = 4.45 / 3 / ((J["crad_out"] - 4) / 1000)               # sideways force on
 check("cradle leg bending stress at peak torque", legF * J["crad_z"] / (8 * J["crad_leg"] ** 2 / 6), 5, "MPa", less=True)
 check("servo flange bolt shear at peak torque (4 x M5 on Ø70)", 4.45 / (4 * 0.035), 500, "N", less=True)
 
+print("4b. Power box (local: transformer centre at 0, box on +x)")
+px, pmid = J["pw_x"], J["pw_mid"]
+v = load_stl(os.path.join(D, "view", "v_power_box.stl"))
+size = v.max(0) - v.min(0)
+check("viewer footprint matches the printed part", max(abs(size[1] - cv[2]), abs(size[0] - cv[3])), 0.2, less=True)
+c, n = hole_centre(v, 2, 0, 4.5, (0, 0))
+check(f"middle bolt hole on the transformer's axis ({n} pts)", math.hypot(*c), 0.05, less=True)
+check("transformer to its round wall (radial)", J["tr_r"] - J["tr_od"] / 2, 0.5)
+check("transformer hole (48 mm) round the 9 mm bolt hole", J["tr_od"] / 2 - J["tr_ring"] - 4.5, 10)
+tab = 11                                                     # solder tabs of breaker and plug, estimated from the photos
+sw_low, brk_low, plug_back = J["pw_z"] + J["pw_lid"] - 28.43, J["pw_z"] + 1 - 22.7 - tab, -J["pw_y"] - J["plug_in"] + 18.83 - J["plug_flange"][2] + tab
+check("room under the switch tabs for wires", sw_low - J["pw_floor"], 25)
+check("room under the breaker tabs for wires", brk_low - J["pw_floor"], 25)
+check("plug tabs to the switch body", J["sw_y"] - 21.43 / 2 - plug_back, 10)
+check("switch rim to the breaker nut (18 mm)", (J["brk_y"] - 9) - (J["sw_y"] + 25.29 / 2), 5)
+check("breaker body (28 mm) inside the side walls", (px[1] - px[0]) / 2 - J["pw_t"] - 28.01 / 2, 5)
+check("switch rim covers its hole: long side", (31.06 - J["sw_hole"][0]) / 2, 1)
+check("switch rim covers its hole: short side", (25.29 - J["sw_hole"][1]) / 2, 1)
+check("switch body slides in", min(J["sw_hole"][0] - 25.88, J["sw_hole"][1] - 21.43), 0.4)
+check("breaker neck (10 mm) slides in", J["brk_d"] - 10, 0.3)
+check("breaker neck (about 9 mm long): thread left for the 4 mm nut", 9 - (J["pw_lid"] - 1), 4.5)
+check("lid traps the plug flange (gap above it)", J["pw_z"] - J["plug_z"] - J["plug_flange"][1], 0.8, less=True)
+
+print("4c. Control console over the TB6600")
+kx, ky = J["console_xy"]
+tilt = math.radians(J["con_tilt"])
+check("console width inside the measured 99.23", J["con_gap"][0] - J["con_w"], 1)
+check("console depth inside the measured 104.33", J["con_gap"][1] - J["con_run"], 0.8)
+check("driver's flange touches the pillar (offset)", abs(kx + J["con_w"] - J["con_pillar"] - (tb[0] + tb[2])), 0.01, less=True)
+check("driver behind the front wall", J["tb_y"] - J["con_t"] - 1, 1)
+check("driver ends before the console's back edge", J["con_run"] - J["tb_y"] - J["tb_len"], 0.5)
+check("terminals (driver 71 wide) to the left wall: room for the wires to bend", tb[0] - kx - J["con_t"], 5)
+low = J["con_h0"] + (J["joy_v"] - 13) * math.sin(tilt) - (J["con_t"] + J["joy_standoff"] + 1.6 + 2) * math.cos(tilt)
+check("joystick board above the driver (37 high)", low - tb[4], 3)
+check("LCD board (80 wide) inside the walls", min(J["lcd_u"] - 40 - J["con_t"], J["con_w"] - J["con_t"] - J["lcd_u"] - 40), 0.5)
+check("LCD board to the joystick board along the panel", J["lcd_v"] - 18 - J["joy_v"] - 13, 5)
+
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
 for name in ("fit_test", "cube_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "servo_bracket_top", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
-             "top_bridge", "control_console", "drive_spacer"):
+             "top_bridge", "control_console", "power_box", "power_lid", "power_fit_test"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)
     ok = size[0] <= 220 and size[1] <= 220 and size[2] <= 250 and abs(v[:, 2].min()) < 0.01

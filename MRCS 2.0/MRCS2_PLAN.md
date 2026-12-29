@@ -38,11 +38,12 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 
 ### Power (the fun, slightly scary part)
 - **The converter:** an LVYUAN **800 W** step-up converter (120 V → 240 V). We checked: 800 W is enough, because the drives have big capacitors that cover the short spikes.
+- **The power box:** the converter's transformer, wall plug, breaker and switch now sit in a printed holder (`power_box` + `power_lid`) screwed to the board. Its metal case is gone, so the plug's **ground pin must be wired straight to the drives' ground**, every bare joint needs heat-shrink, and the lid stays on whenever it is plugged in.
 - **The split:**
-  1. Take a **3-prong** computer power cord (not the laptop one, since we want the ground wire) and plug it into the 240 V outlet.
-  2. Cut off the far end.
+  1. Run a **3-wire** cable (two power wires + green ground) out of the power box's cable hole. A 3-prong computer cord with its plug cut off works; the laptop one doesn't, since we want the ground wire.
+  2. Join it to the transformer's 240 V wires and the wall plug's ground pin inside the power box.
   3. Use **wire nuts or Wago lever nuts** to split each of its wires 5 ways, one to each drive. Each drive also gets its **ground** wire.
-- **Where the wiring goes:** put the whole split in a closed electrical box.
+- **Where the wiring goes:** no separate electrical box. The split happens inside the closed power box, and only whole insulated wires come out.
 - **No GFCI outlet.** Servo drives can trip them for no reason.
 - **The old TB6600** (for the NEMA) runs off a **12 V 2 A wall adapter**.
 - Add a **120 Ω resistor** on the last drive in the RS485 chain.
@@ -56,10 +57,11 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 
 ### The machine
 - Everything sits on **one small platform**.
+- **Servo drives:** screwed straight to the board side by side, front panels up, no spacers. Leave at least 1 mm between them. The manual only allows vertical mounting (it warns of overheating) and limits 400 W drives to 75% load below a 10 mm gap, so point a fan at them and check their temperature.
 - The bottom servo stands shaft-up in a **printed cradle** that fits round its 50 mm circle, bolts to its flange and screws into the wood. The NEMA sits in the middle of an **H-shaped bridge** clamped on top of the left and right brackets; lift it off to load the cube.
 - The 4 side servos have **brackets underneath** for support, plus a **slide-in stop** behind each one that pushes it into the cube.
 - The cube attachment is a **3D-printed part that goes straight onto the servo shaft's key**, with no metal shaft in between. The key is wide, so it shouldn't snap like the old ones.
-- **The screen and joystick** sit on a **tilted console** so humans can read them without kneeling. Push the joystick in and hold to solve.
+- **The screen and joystick** sit on a **tilted console** so humans can read them without kneeling. Push the joystick in and hold to solve. The console is also the cover for the TB6600, which is screwed to its right pillar; the breadboard stays visible on its left.
 - **The LCD:** it needs an **I2C backpack** (PCF8574) so it only uses 2 wires.
 
 ### 3D printing

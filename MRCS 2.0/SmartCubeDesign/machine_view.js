@@ -44,7 +44,6 @@ $("panel").innerHTML = `<details open>
     <tr><td><a href="${P}print/base_ring.stl">base_ring.stl</a> (end stops on the wood)</td><td>1</td></tr>
     <tr><td><a href="${P}print/top_bridge.stl">top_bridge.stl</a> (H shape, holds the NEMA)</td><td>1</td></tr>
     <tr><td><a href="${P}print/control_console.stl">control_console.stl</a> (LCD + joystick, covers the TB6600)</td><td>1</td></tr>
-    <tr><td><a href="${P}print/power_fit_test.stl">power_fit_test.stl</a> (try the wall plug in it before printing the box)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_box.stl">power_box.stl</a> (transformer, wall plug)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_lid.stl">power_lid.stl</a> (breaker + switch)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_door.stl">power_door.stl</a> (removable wall under the plug)</td><td>1</td></tr>

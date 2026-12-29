@@ -3,7 +3,7 @@
 // The cube sits upside down: U (white) on the bottom servo, D (yellow) on the NEMA on top. So L is at +X and R at -X.
 // Print parts:  fit_test (x1, print first)  servo_drive (x5)  cube_attachment (x1, D)  servo_bracket (x2, F B)  servo_bracket_top (x2, L R)
 //               bracket_stop (x4)  lock_wedge (x4)  motor_cradle (x1)  base_ring (x1)  top_bridge (x1)  control_console (x1)
-//               power_box (x1)  power_lid (x1)  power_door (x1)  outlet_frame (x1)  power_fit_test (print before the box)
+//               power_box (x1)  power_lid (x1)  power_door (x1)  outlet_frame (x1)
 // View parts:   v_servo v_nema v_drive v_attachment  (face frame: +Z = out of the face, cube centre at 0)
 //               v_bracket v_bracket_top v_stop v_wedge (+X side, world z)  v_cradle v_ring v_bridge v_console (world)  v_power_box v_power_lid v_power_door v_outlet_frame v_transformer (origin: transformer centre)
 //               "assembly"  |  "info" (echo the numbers the viewer uses)
@@ -71,7 +71,7 @@ tb_y = tb_gap[1] - con_front;                               // front end of the 
 tb_slots = 87;  tb_slot_z = [7, 22];                        // slot spacing measured; the driver is 28 high, its slots' height isn't measured, so tall slots
 con_win = [7.5, 93, 45];                                    // wire opening on the left: y from, y to, height (open at the bottom)
 con_wood = [48, 88];  con_wood_x = con_w - 3 - 5.3;         // wood screws down through the pillar, reached through the top
-lcd_holes = [75, 30.8];  lcd_bezel = [71.6, 24.6];  lcd_standoff = 4.5;  lcd_u = 43.6;  lcd_v = 80;
+lcd_holes = [75, 30.8];  lcd_bezel = [72.4, 25.4];  lcd_standoff = 3.2;  lcd_u = 43.6;  lcd_v = 80;
 joy_holes = [26.5, 20];  joy_hole_d = 26;  joy_standoff = 6;  joy_u = 63;  joy_v = 27;
 con_top = con_h0 + con_len * sin(con_tilt);
 
@@ -398,8 +398,8 @@ module control_console() {
 // The parts' snap clips are broken, so nothing snaps: the plug's flange slides down a groove and the lid traps it,
 // the breaker has its nut, the switch drops in from above.
 tr_od = 111.13;  tr_ring = 31.58;               // measured; hole = 111.13 - 2 x 31.58 = 48
-tr_r  = tr_od / 2 + 0.8;                        // inside of the round wall
-tr_wall = 3.5;  tr_h = 30;  pw_floor = 4;       // the wall goes 3 cm up the transformer
+tr_r  = tr_od / 2 + 1.3;                        // inside of the round wall
+tr_wall = 3;  tr_h = 30;  pw_floor = 4;       // the wall goes 3 cm up the transformer
 pw_x0 = 58;  pw_x1 = 120;  pw_y = 50;  pw_t = 3;  pw_z = 75;   // box: outside in x, inside half length in y, wall, height without lid
 pw_lid = 4;  pw_mid = (pw_x0 + pw_x1) / 2;
 plug_body = [25.96, 19.20];                     // measured
@@ -413,7 +413,7 @@ sw_x = 78;  sw_y = -4;  brk_x = 105;  brk_y = -4;  brk_d = 10.5;  brk_body = [13
 out_y = 32;  out_face = [26.74, 26.83];  out_hole = [24, 21.9];   // face measured; body 23.31 (over the clip stubs) x 21.31 measured
 out_bev = 0.45;  out_ft = 2.4;  out_scr = 21;                     // frame that holds it: slope of the rim's bevel (from photos), thickness, screws from the middle
 pw_post = 10;  pw_tap = 4.4;                    // corner posts; an M5 screw cuts its own thread
-pw_foot = 14;  pw_out = [34, 10];            // 5 x 3 wires of 14 AWG
+pw_foot = 14;  pw_out = [44, 11];            // 5 x 3 wires to the drives + 2 to the 12 V board, two slots side by side
 // Removable wall under the plug: stands in a groove at the bottom, two M4 x 16 screws at the top.
 door_t = 3;  door_w = 57.4;  door_z = [4.3, 45.3];  door_y = pw_y0 + 2;   // thickness, width, bottom and top, outer face (2 mm inside the box's outside)
 door_rec = [58, 3.4];                       // recess: width, depth from the door's outer face
@@ -455,11 +455,11 @@ module power_box() {
         translate([pw_x0 - 8, -19, 52]) cube([pw_t + 9, 38, BIGZ]);     // transformer wires drop in here, the lid closes it
         // plug, open at the top: body, flange groove, window for the cord
         cz = plug_z + plug_flange[1] / 2;
-        translate([pw_mid - plug_body[0] / 2 - 0.4, -pw_y - plug_in - 1, cz - plug_body[1] / 2 - 0.4]) cube([plug_body[0] + 0.8, plug_in + 2, BIGZ]);
+        translate([pw_mid - plug_body[0] / 2 - 0.8, -pw_y - plug_in - 1, cz - plug_body[1] / 2 - 1]) cube([plug_body[0] + 1.6, plug_in + 2, BIGZ]);
         translate([pw_mid - plug_flange[0] / 2 - 0.5, -pw_y - plug_in - plug_gap, plug_z]) cube([plug_flange[0] + 1, plug_gap, BIGZ]);
         translate([pw_mid - plug_flange[0] / 2 + 1.7, pw_y0 - 1, plug_z + 1.7]) cube([plug_flange[0] - 3.4, plug_lip + 2, BIGZ]);
-        // wires to the drives leave low on the side away from the transformer; 10 mm high, so fingers stay out
-        translate([pw_x1 - pw_t - 1, -pw_out[0] / 2, 8]) cube([pw_t + 2, pw_out[0], pw_out[1]]);
+        // wires to the drives leave low on the side away from the transformer; 11 mm high, so fingers stay out
+        for (s = [0, 1]) mirror([0, s, 0]) translate([pw_x1 - pw_t - 1, 1.5, 8]) cube([pw_t + 2, pw_out[0] / 2 - 1.5, pw_out[1]]);
     }
 }
 module power_door() {   // in place; prints lying on its outer face
@@ -491,12 +491,6 @@ module outlet_frame() {   // sits on the lid round the outlet's rim; leans in ov
         hull() for (z = [-0.01, out_ft + 0.01]) translate([0, 0, z]) linear_extrude(0.001)
             square([for (i = [0, 1]) out_face[i] + 0.6 - 2 * out_bev * z], center = true);
         for (s = [-1, 1]) translate([s * out_scr, 0, -1]) cylinder(d = 4.5, h = 9);
-    }
-}
-module power_fit_test() {   // just the plug's end of the box: check that the plug slides in
-    translate([0, 0, -(plug_z - 4)]) intersection() {
-        union() { power_box(); translate([pw_mid - 19, pw_y0, plug_z - 4]) cube([38, -pw_y - pw_y0, 4]); }
-        translate([pw_mid - 19, pw_y0 - 1, plug_z - 4]) cube([38, -pw_y - pw_y0 + 1, BIGZ]);
     }
 }
 BIGZ = 200;
@@ -554,7 +548,6 @@ else if (part == "top_bridge") translate([0, 0, bridge_top]) rotate([180, 0, 0])
 else if (part == "control_console") rotate([180 - con_tilt, 0, 0]) translate([0, 0, -con_h0]) control_console(); // panel face down
 else if (part == "power_box") power_box();
 else if (part == "power_lid") translate([0, 0, pw_z + pw_lid]) rotate([180, 0, 0]) power_lid();           // top face down
-else if (part == "power_fit_test") power_fit_test();
 else if (part == "power_door") translate([0, 0, -door_y]) rotate([90, 0, 0]) power_door();
 else if (part == "outlet_frame") translate([0, 0, -pw_z - pw_lid]) outlet_frame();
 else if (part == "v_outlet_frame") outlet_frame();

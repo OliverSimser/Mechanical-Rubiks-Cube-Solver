@@ -237,7 +237,7 @@ check("LCD board to the joystick board along the panel", J["lcd_v"] - 18 - J["jo
 
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
 for name in ("fit_test", "cube_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "servo_bracket_top", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
-             "top_bridge", "control_console", "power_box", "power_lid", "power_door", "outlet_frame", "power_fit_test"):
+             "top_bridge", "control_console", "power_box", "power_lid", "power_door", "outlet_frame"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)
     ok = size[0] <= 220 and size[1] <= 220 and size[2] <= 250 and abs(v[:, 2].min()) < 0.01

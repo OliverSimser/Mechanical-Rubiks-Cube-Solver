@@ -201,6 +201,8 @@ check("room under the switch tabs for wires", sw_low - J["pw_floor"], 25)
 check("room under the breaker tabs for wires", brk_low - J["pw_floor"], 25)
 check("plug tabs to the switch body", J["sw_y"] - 21.43 / 2 - plug_back, 10)
 check("switch rim to the breaker nut (18 mm)", (J["brk_y"] - 9) - (J["sw_y"] + 25.29 / 2), 5)
+check("lid screws (M5 x 25) end above the bottom of their holes", 22 - (25 - J["pw_lid"]), 0.5)
+check("space under all the tabs for 6 lever nuts + wires", (px[1] - px[0] - 6) * 2 * J["pw_y"] * (brk_low - J["pw_floor"]) / 1000, 150, "cm3")
 check("breaker body (28 mm) inside the side walls", (px[1] - px[0]) / 2 - J["pw_t"] - 28.01 / 2, 5)
 check("switch rim covers its hole: long side", (31.06 - J["sw_hole"][0]) / 2, 1)
 check("switch rim covers its hole: short side", (25.29 - J["sw_hole"][1]) / 2, 1)
@@ -225,7 +227,7 @@ check("LCD board to the joystick board along the panel", J["lcd_v"] - 18 - J["jo
 
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
 for name in ("fit_test", "cube_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "servo_bracket_top", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
-             "top_bridge", "control_console", "power_box", "power_lid", "power_fit_test"):
+             "top_bridge", "control_console", "power_box", "power_lid", "power_door", "power_fit_test"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)
     ok = size[0] <= 220 and size[1] <= 220 and size[2] <= 250 and abs(v[:, 2].min()) < 0.01

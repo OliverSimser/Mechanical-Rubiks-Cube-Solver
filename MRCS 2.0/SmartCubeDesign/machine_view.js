@@ -47,6 +47,7 @@ $("panel").innerHTML = `<details open>
     <tr><td><a href="${P}print/power_fit_test.stl">power_fit_test.stl</a> (try the wall plug in it before printing the box)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_box.stl">power_box.stl</a> (transformer, wall plug)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_lid.stl">power_lid.stl</a> (breaker + switch)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/power_door.stl">power_door.stl</a> (removable wall under the plug)</td><td>1</td></tr>
   </table>
   <details><summary><b>Notes</b>: power, printing, hardware</summary><div id="notes"></div></details>
   <details><summary>Measurements used</summary><table id="dims"></table></details>
@@ -65,9 +66,10 @@ $("notes").innerHTML = `
   The plug's middle pin must be wired straight through to the drives' ground; check it with a multimeter.</li>
 <li><b>Power box:</b> drop the transformer in, slide the plug's flange down its groove, put the switch and breaker in the lid, then screw the lid on
   with 4 × M5 × 25 (they cut their own thread). Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
-  Unplug it before opening.</li>
+  The wall under the plug comes off with 2 × M4 × 16 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
 <li><b>Splitting:</b> inside the power box, no separate electrical box. Three groups: 240 V wire 1, 240 V wire 2 and ground, each to all 5 drives.
-  Six wires is over a lever nut's 5, so use two Wago 221-415 per group with a short jumper. The 15 wires leave through the slot at the back</li>
+  240 V wire 1 (red) and ground have 6 wires, 0 V (black) has 7 because the wall plug's neutral joins it too. A lever nut takes 5, so use two
+  Wago 221-415 per group with a short jumper (room for 8). Which of the transformer's 2 blue and 2 red wires to use must be measured first. The 15 wires leave through the slot at the back</li>
 <li><b>Fuses / NTC dropped:</b> fine. The converter's breaker protects the cord and the 14 AWG wires, and each drive soft-starts its own
   capacitor. Keep the ground and the closed box.</li>
 <li>The thin red/green spool wire is for signals only, never 240 V.</li>
@@ -117,7 +119,7 @@ $("notes").innerHTML = `
 <tr><td>base_ring ×1</td><td>PETG</td><td>4 walls, 40%; flat</td></tr>
 <tr><td>top_bridge ×1</td><td>PETG or PLA</td><td>4 walls, 40%; top face down, no supports</td></tr>
 <tr><td>control_console ×1</td><td>PLA or PETG</td><td>3 walls, 20%; panel face down, no supports</td></tr>
-<tr><td>power_box ×1, power_lid ×1</td><td>PETG, not PLA (the transformer gets warm)</td><td>4 walls, 25%; box floor down, lid top face down, no supports</td></tr>
+<tr><td>power_box ×1, power_lid ×1, power_door ×1</td><td>PETG, not PLA (the transformer gets warm)</td><td>4 walls, 25%; box floor down, lid top face down, door flat, no supports</td></tr>
 </table>
 <h4>Hardware</h4>
 <ul>
@@ -205,7 +207,7 @@ function wire(points, color, r = 1.5) {
 
 // ---------- build ----------
 const NAMES = ["v_servo", "v_nema", "v_drive", "v_attachment", "v_bracket", "v_bracket_top", "v_cradle", "v_ring", "v_bridge",
-  "v_console", "v_power_box", "v_power_lid", "v_transformer"];
+  "v_console", "v_power_box", "v_power_lid", "v_power_door", "v_transformer"];
 Promise.all([fetch(`${P}machine.json`, { cache: "no-store" }).then(r => r.json()), ...NAMES.map(stl)])
   .then(([J, ...geos]) => build(J, Object.fromEntries(NAMES.map((n, i) => [n.slice(2), geos[i]]))))
   .catch(e => { msg.style.display = "block"; msg.textContent = "Could not load the machine files: " + e; });
@@ -327,6 +329,9 @@ function build(J, S) {
   const pLid = new THREE.Mesh(S.power_lid, M.printed), onLid = new THREE.Group();
   pw.add(pLid);
   pwElec.add(onLid);
+  const pDoor = new THREE.Mesh(S.power_door, M.printed);
+  pw.add(pDoor);
+  movers.push({ obj: pDoor, axis: new THREE.Vector3(0, -1, 0), factor: 0.6 });
   const lidTop = J.pw_z + J.pw_lid, blk = mat(0x1b1b1b, 0.1, 0.6);
   box([31, 25.3, 2], J.pw_mid, J.sw_y, lidTop, blk, onLid);
   box([22, 17, 5], J.pw_mid, J.sw_y, lidTop + 1, mat(0xff3b1f, 0, 0.4), onLid);

@@ -27,11 +27,11 @@ Remove-Item $echo -ErrorAction SilentlyContinue
 $jobs = @(
   @("print", "fit_test"), @("print", "cube_fit_test"), @("print", "servo_drive"), @("print", "servo_bracket"), @("print", "servo_bracket_top"), @("print", "bracket_stop"), @("print", "lock_wedge"),
   @("print", "motor_cradle"), @("print", "base_ring"), @("print", "top_bridge"), @("print", "control_console"),
-  @("print", "power_box"), @("print", "power_lid"), @("print", "power_door"), @("print", "power_fit_test"), @("print", "cube_attachment"),
+  @("print", "power_box"), @("print", "power_lid"), @("print", "power_door"), @("print", "outlet_frame"), @("print", "power_fit_test"), @("print", "cube_attachment"),
   @("view", "v_servo"), @("view", "v_nema"), @("view", "v_drive"), @("view", "v_drive_cut"), @("view", "v_attachment"),
   @("view", "v_bracket"), @("view", "v_bracket_top"), @("view", "v_stop"), @("view", "v_wedge"), @("view", "v_cradle"), @("view", "v_ring"),
   @("view", "v_bridge"), @("view", "v_console"),
-  @("view", "v_power_box"), @("view", "v_power_lid"), @("view", "v_power_door"), @("view", "v_transformer")
+  @("view", "v_power_box"), @("view", "v_power_lid"), @("view", "v_power_door"), @("view", "v_outlet_frame"), @("view", "v_transformer")
 )
 Get-ChildItem (Join-Path $outDir "print"), (Join-Path $outDir "view") -Filter *.stl | Remove-Item
 foreach ($j in $jobs) {

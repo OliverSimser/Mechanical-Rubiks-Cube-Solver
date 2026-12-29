@@ -48,6 +48,7 @@ $("panel").innerHTML = `<details open>
     <tr><td><a href="${P}print/power_box.stl">power_box.stl</a> (transformer, wall plug)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_lid.stl">power_lid.stl</a> (breaker + switch)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_door.stl">power_door.stl</a> (removable wall under the plug)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/outlet_frame.stl">outlet_frame.stl</a> (holds the outlet in the lid)</td><td>1</td></tr>
   </table>
   <details><summary><b>Notes</b>: power, printing, hardware</summary><div id="notes"></div></details>
   <details><summary>Measurements used</summary><table id="dims"></table></details>
@@ -67,14 +68,15 @@ $("notes").innerHTML = `
 <li><b>Power box:</b> drop the transformer in, slide the plug's flange down its groove, put the switch and breaker in the lid, then screw the lid on
   with 4 × M5 × 25 (they cut their own thread). Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
   The wall under the plug comes off with 2 × M4 × 16 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
-<li><b>Splitting:</b> inside the power box, no separate electrical box. Three groups: 240 V wire 1, 240 V wire 2 and ground, each to all 5 drives.
-  240 V wire 1 (red) and ground have 6 wires, 0 V (black) has 7 because the wall plug's neutral joins it too. A lever nut takes 5, so use two
-  Wago 221-415 per group with a short jumper (room for 8). Which of the transformer's 2 blue and 2 red wires to use must be measured first. The 15 wires leave through the slot at the back</li>
+<li><b>Splitting:</b> inside the power box, no separate electrical box. 240 V, 0 V and ground each go to all 5 drives.
+  Red has 6 wires, ground 7 (5 drives, wall plug, outlet), black 9 (transformer, wall plug's neutral, 5 drives, 12 V board, outlet), switched 120 V has 4
+  (switch, transformer blue, 12 V board, outlet). Wago 221-415 lever nuts take 5 each: 2 + 2 + 3 + 1, linked with short jumpers. Which of the transformer's 2 blue and 2 red wires to use must be measured first. The 17 wires (15 to the drives, 2 to the 12 V board) leave through the slot at the back</li>
 <li><b>Fuses / NTC dropped:</b> fine. The converter's breaker protects the cord and the 14 AWG wires, and each drive soft-starts its own
   capacitor. Keep the ground and the closed box.</li>
 <li>The thin red/green spool wire is for signals only, never 240 V.</li>
-<li><b>TB6600:</b> needs 9–42 V DC. 5 V won't run it; the Uno only sent it step/dir signals. Use a 12 V 2 A adapter.
-  <b>ESP32:</b> a 5 V USB charger. Both plug into their own 120 V outlet, since the converter's outlets aren't in the power box.</li>
+<li><b>TB6600:</b> needs 9–42 V DC. 5 V won't run it; the Uno only sent it step/dir signals. Use the board of a 12 V 2 A adapter.
+  Its bare board carries live 120 V and stays charged after unplugging: cover it. Its two 120 V wires come from the power box, after the breaker and switch.
+  <b>ESP32:</b> a 5 V USB charger in the outlet in the power box's lid. One switch turns everything off.</li>
 <li><b>RS485:</b> your 120 Ω resistor goes across A and B at the last drive on the chain.</li>
 </ul>
 <h4>LCD + joystick</h4>
@@ -119,7 +121,7 @@ $("notes").innerHTML = `
 <tr><td>base_ring ×1</td><td>PETG</td><td>4 walls, 40%; flat</td></tr>
 <tr><td>top_bridge ×1</td><td>PETG or PLA</td><td>4 walls, 40%; top face down, no supports</td></tr>
 <tr><td>control_console ×1</td><td>PLA or PETG</td><td>3 walls, 20%; panel face down, no supports</td></tr>
-<tr><td>power_box ×1, power_lid ×1, power_door ×1</td><td>PETG, not PLA (the transformer gets warm)</td><td>4 walls, 25%; box floor down, lid top face down, door flat, no supports</td></tr>
+<tr><td>power_box ×1, power_lid ×1, power_door ×1, outlet_frame ×1</td><td>PETG, not PLA (the transformer gets warm)</td><td>4 walls, 25%; box floor down, lid top face down, door flat, no supports</td></tr>
 </table>
 <h4>Hardware</h4>
 <ul>
@@ -127,7 +129,7 @@ $("notes").innerHTML = `
 <li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out).</li>
 <li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 8 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M4 × 16 for the TB6600's oval slots, 8 × M3 × 8 or smaller self-tapping screws for the LCD and joystick.</li>
 <li>Felt pads (0.5 mm) between each side servo and its block.</li>
-<li>6 × Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter.</li>
+<li>8 × Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter (board only), 5 V USB charger.</li>
 </ul>`;
 
 // ---------- renderer ----------
@@ -207,7 +209,7 @@ function wire(points, color, r = 1.5) {
 
 // ---------- build ----------
 const NAMES = ["v_servo", "v_nema", "v_drive", "v_attachment", "v_bracket", "v_bracket_top", "v_cradle", "v_ring", "v_bridge",
-  "v_console", "v_power_box", "v_power_lid", "v_power_door", "v_transformer"];
+  "v_console", "v_power_box", "v_power_lid", "v_power_door", "v_outlet_frame", "v_transformer"];
 Promise.all([fetch(`${P}machine.json`, { cache: "no-store" }).then(r => r.json()), ...NAMES.map(stl)])
   .then(([J, ...geos]) => build(J, Object.fromEntries(NAMES.map((n, i) => [n.slice(2), geos[i]]))))
   .catch(e => { msg.style.display = "block"; msg.textContent = "Could not load the machine files: " + e; });
@@ -333,16 +335,21 @@ function build(J, S) {
   pw.add(pDoor);
   movers.push({ obj: pDoor, axis: new THREE.Vector3(0, -1, 0), factor: 0.6 });
   const lidTop = J.pw_z + J.pw_lid, blk = mat(0x1b1b1b, 0.1, 0.6);
-  box([31, 25.3, 2], J.pw_mid, J.sw_y, lidTop, blk, onLid);
-  box([22, 17, 5], J.pw_mid, J.sw_y, lidTop + 1, mat(0xff3b1f, 0, 0.4), onLid);
-  box([25.9, 21.4, 20], J.pw_mid, J.sw_y, lidTop - 20, blk, onLid);
-  box([28, 13, 22.7], J.pw_mid, J.brk_y, J.pw_z + 1 - 22.7, blk, onLid);
+  box([25.3, 31, 2], J.sw_x, J.sw_y, lidTop, blk, onLid);
+  box([17, 22, 5], J.sw_x, J.sw_y, lidTop + 1, mat(0xff3b1f, 0, 0.4), onLid);
+  box([21.4, 25.9, 20], J.sw_x, J.sw_y, lidTop - 20, blk, onLid);
+  box([13, 28, 22.7], J.brk_x, J.brk_y, J.pw_z + 1 - 22.7, blk, onLid);
   for (const [d, h, z] of [[18, 4, lidTop], [10, 9, J.pw_z + 1]]) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, h, 32), mat(0x2b2b2b, 0.1, 0.5));
     c.rotation.x = Math.PI / 2;
-    c.position.set(J.pw_mid, J.brk_y, z + h / 2);
+    c.position.set(J.brk_x, J.brk_y, z + h / 2);
     onLid.add(c);
   }
+  onLid.add(new THREE.Mesh(S.outlet_frame, M.printed));
+  box([26.7, 26.8, 3], J.pw_mid, J.out_y, lidTop, blk, onLid);
+  box([23, 21, 21], J.pw_mid, J.out_y, lidTop - 21, blk, onLid);
+  box([27, 27, 27], J.pw_mid, J.out_y + 3, lidTop + 3, mat(0xf8f9fa), onLid);   // USB charger, sticks up
+  box([12, 7, 24], J.pw_mid, J.out_y + 3, lidTop + 30, blk, onLid);
   const fy = -J.pw_y - J.plug_in - J.plug_flange[2] / 2;
   box([J.plug_flange[0], J.plug_flange[2], J.plug_flange[1]], J.pw_mid, fy, J.plug_z, blk, pwElec);
   box([26, 16, 19.2], J.pw_mid, fy + 9.4, J.plug_z + 1.9, blk, pwElec);
@@ -352,10 +359,12 @@ function build(J, S) {
   label("power_box: transformer, wall plug, breaker, switch", at(0, 0, 90));
   label("120 V in", at(J.pw_mid, J.pw_y0 - 25, J.plug_z + 10));
   label("240 V + ground to the drives", at(J.pw_x[1] + 16, 0, 20));
-  const uni2 = 330, us = 376, ady = 170;
-  box([40, 24, 30], uni2, ady, 0, mat(0x222222));
-  box([28, 24, 26], us, ady, 0, mat(0xf8f9fa));
-  label("12 V 2 A adapter + 5 V USB charger (their own 120 V outlet)", [(uni2 + us) / 2, ady, 44]);
+  label("120 V outlet + USB charger (5 V for the ESP32)", at(J.pw_mid, J.out_y, 150));
+  const psu = [40, 113];                                              // 12 V adapter board on the back bracket's foot (size from the photo)
+  box([36, 66, 2], ...psu, J.base_t + 4, mat(0xd8b45a));
+  box([26, 18, 16], psu[0], psu[1] + 2, J.base_t + 6, mat(0x1f3a8a));
+  box([14, 14, 20], psu[0] + 8, psu[1] - 20, J.base_t + 6, mat(0x14532d));
+  label("12 V board: live 120 V, needs a cover", [psu[0], psu[1], 44]);
 
   const drives = [];
   "URFLB".split("").forEach((f, k) => {   // side by side, screwed to the board, front panel (display, terminals) up, network sockets to the front
@@ -377,13 +386,13 @@ function build(J, S) {
   G.elec.add(ui);
   const uw = p => new THREE.Vector3(...p).applyAxisAngle(Z, turn).toArray();
   const [tx, ty, tw, td, th] = J.tb6600;
-  box([56, td, th], tx + tw - 28, ty + td / 2, 0, mat(0x1b1b1b), ui);
+  box([57, td, th], tx + tw - 28.5, ty + td / 2, 0, mat(0x1b1b1b), ui);
   box([15, 61.5, 22], tx + 7.5, ty + 45.8, 4, mat(0x2b8a3e), ui);
   label("TB6600 (12 V), hidden under the console", uw([tx, ty + td - 10, 20]));
 
   const [bx, by, bw, bd] = J.bboard;
   box([bw, bd, 10], bx + bw / 2, by + bd / 2, 0, mat(0xf1f3f5), ui);
-  const esp = [bx + bw / 2, by + 60, 16], rs = [bx + bw / 2, by + 130, 15];
+  const esp = [bx + bw / 2, by + 126, 16], rs = [bx + bw / 2, by + 40, 15];   // the ESP32's USB end faces the drives
   box([26, 69, 6], esp[0], esp[1], 10, mat(0x1c3d2a), ui); label("ESP32-S3 (Freenove WROOM)", uw([esp[0], esp[1], 32]));
   box([14, 44, 5], rs[0], rs[1], 10, mat(0x1864ab), ui); label("RS485 module", uw([rs[0] + 20, rs[1], 26]));
 
@@ -410,12 +419,14 @@ function build(J, S) {
     wire([[outAt[0] + o * 2, outAt[1] - 8, outAt[2]], [outAt[0] + o * 2 + 10, outAt[1] + 16, 12], [dRight + 10 + n * 3, J.drive_y0 + 10, 14 + d.k * 4],
       [dRight + 10 + n * 3, dBack - 12, J.drive_h - 10 + d.k * 3], [dRight - 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], [end[0] + 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], end], colour, 1.3);
   }
-  const by1 = py1 - 4;                                               // low-voltage wires: along the board's back edge, behind the drives
-  wire([[uni2 - 20, ady, 12], [306, 222, 6], [290, by1, 5], [80, by1, 5], [-50, by1 - 6, 6], uw([tx - 40, ty + 74, 18]), uw([tx + 2, ty + 74, 14])], 0xff6b6b, 1.6);
-  wire([[us - 14, ady + 6, 12], [320, 226, 6], [296, by1 + 2.5, 5], [80, by1 + 2.5, 5], [-110, by1, 6], [-148, 222, 10], uw([esp[0], esp[1] - 50, 14]), uw([esp[0], esp[1] - 36, 14])], 0xdddddd, 1.5);
-  wire([uw([esp[0], esp[1] + 36, 14]), uw([rs[0], rs[1] - 24, 14])], 0xb07cff, 1.2);
-  const chain = [uw([rs[0], rs[1] + 24, 14]), ...drives.map(d => d.rs)];
-  wire([chain[0], [30, 188, 14], [66, 172, 14], [72, 130, 16], [73, 72, 40], [drives[0].cx - 10, 44, 92], chain[1]], 0xb07cff, 1.2);
+  for (const [o, colour] of [[0, 0x111111], [3, RED]])                 // 120 V from the power box to the 12 V board
+    wire([[outAt[0] - 14, outAt[1] - 8, 18], [outAt[0] - 24, outAt[1] + 18, 12], [160 + o, 54, 13], [90, 52 + o, 13], [71 + o, 62, 12], [66, 74 + o, 12], [psu[0] + 4 - o * 3, psu[1] - 30, 16]], colour, 1.4);
+  wire([[psu[0] - 10, psu[1] + 32, 15], [18, 160, 14], [-50, 160, 16], uw([tx + 2, ty + 74, 14])], 0xff6b6b, 1.6);
+  const usb = at(J.pw_mid, J.out_y + 3, lidTop + 54);
+  wire([usb, [usb[0], usb[1] + 8, usb[2] + 14], [usb[0] - 6, 40, 110], [164, 52, 20], [90, 57, 16], [70, 66, 16], [68, 160, 14], [40, 190, 16], uw([esp[0], esp[1] + 34, 15])], 0xdddddd, 1.8);
+  wire([uw([esp[0], esp[1] - 34, 14]), uw([rs[0], rs[1] + 22, 14])], 0xb07cff, 1.2);
+  const chain = [uw([rs[0] - 8, rs[1], 14]), [-60, 222, 12],  ...drives.map(d => d.rs)];
+  wire([chain[0], chain.splice(1, 1)[0], [20, 218, 14], [66, 172, 14], [72, 130, 16], [73, 72, 40], [drives[0].cx - 10, 44, 92], chain[1]], 0xb07cff, 1.2);
   for (let i = 1; i + 1 < chain.length; i++) {
     const a = chain[i], b = chain[i + 1];
     wire([a, [(a[0] + b[0]) / 2, a[1] - 14, a[2] - 12], b], 0xb07cff, 1.2);
@@ -445,11 +456,11 @@ function build(J, S) {
     ["Cube", "55.5 mm", "you"], ["Servo flange / length", `${J.servo_sq} / ${J.servo_len} mm`, "you"],
     ["Servo PCD / holes / spigot", "Ø70 / 4×Ø5.5 / Ø50×3", "A6M60 drawing"],
     ["Servo shaft", "Ø14 h6 × 30, 5 mm key 14 long (16 over key), M5 × 10 thread", "A6M60 drawing"],
-    ["A6-400RS drive", "170 × 150 × 40", "StepperOnline"], ["Space for the power box", "130 × 220", "you"], ["Transformer (LVYUAN 800 W)", "Ø111.1, hole 48; height 50 is a guess", "you"], ["Wall plug flange", "30.7 × 23 × 2.8", "ASSUMED"],
+    ["A6-400RS drive", "170 × 150 × 40", "StepperOnline"], ["Space for the power box", "130 × 220", "you"], ["Transformer (LVYUAN 800 W)", "Ø111.1, hole 48; height 50 is a guess", "you"], ["Wall plug flange", "30.36 × 23.44 × 3.19", "you"], ["Outlet for the USB charger", "26.74 × 26.83 face, 23.31 × 21.31 body", "you"],
     ["17HE19-2004S", "42.3² × 48, Ø5 D × 24, M3 on 31", "datasheet"], ["Attachment (NEMA, D)", "16.2 block, 5 mm D hole 10.5 deep", "your STL"],
     ["Cube centre height", `${J.Hc} mm`, "computed"], ["Servo flange from cube centre", `${J.servo_face} mm`, "computed"],
     ["NEMA face from cube centre", `${J.nema_face} mm`, "computed"], ["Top bridge", `${2 * J.bridge_out} × ${J.bracket_w} mm`, "computed"],
-    ["TB6600", "95.75 long; 71 × 37 and 88 slot spacing not measured", "you / listing"], ["Space for the console", "99.23 × 104.33", "you"], ["Joystick module holes", "26.5 × 20, M3", "ASSUMED"],
+    ["TB6600", "57 (72 with the terminals) × 95.75 × 28, slots 87 apart", "you"], ["Space for the console", "99.23 × 104.33", "you"], ["Joystick module holes", "26.5 × 20, M3", "you"],
     ["LCD 1602", "80 × 36, holes 75 × 31, bezel 71.2 × 24", "typical"], ["Breadboard / ESP32 board", "165×55 / 69×26", "typical"],
   ];
   $("dims").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td${r[2] === "ASSUMED" ? ' style="color:#ffa94d"' : ""}>${r[2]}</td></tr>`).join("");

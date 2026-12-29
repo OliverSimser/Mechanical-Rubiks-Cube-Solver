@@ -3,9 +3,9 @@
 // The cube sits upside down: U (white) on the bottom servo, D (yellow) on the NEMA on top. So L is at +X and R at -X.
 // Print parts:  fit_test (x1, print first)  servo_drive (x5)  cube_attachment (x1, D)  servo_bracket (x2, F B)  servo_bracket_top (x2, L R)
 //               bracket_stop (x4)  lock_wedge (x4)  motor_cradle (x1)  base_ring (x1)  top_bridge (x1)  control_console (x1)
-//               power_box (x1)  power_lid (x1)  power_door (x1)  power_fit_test (print before the box)
+//               power_box (x1)  power_lid (x1)  power_door (x1)  outlet_frame (x1)  power_fit_test (print before the box)
 // View parts:   v_servo v_nema v_drive v_attachment  (face frame: +Z = out of the face, cube centre at 0)
-//               v_bracket v_bracket_top v_stop v_wedge (+X side, world z)  v_cradle v_ring v_bridge v_console (world)  v_power_box v_power_lid v_power_door v_transformer (origin: transformer centre)
+//               v_bracket v_bracket_top v_stop v_wedge (+X side, world z)  v_cradle v_ring v_bridge v_console (world)  v_power_box v_power_lid v_power_door v_outlet_frame v_transformer (origin: transformer centre)
 //               "assembly"  |  "info" (echo the numbers the viewer uses)
 part = "assembly";
 $fn = 64;
@@ -68,17 +68,17 @@ con_t = 3;  con_tilt = 20;  con_h0 = 50;        // front height; the top rises 2
 con_len = con_run / cos(con_tilt);
 con_pillar = tb_gap[0] - con_side;  con_pillar_h = 30;      // right pillar fills the gap, so the driver's flange sits flat on it
 tb_y = tb_gap[1] - con_front;                               // front end of the TB6600 in the cover
-tb_slots = 88;  tb_slot_z = [11, 24];                       // slot spacing from a listing of this size driver; height estimated, so tall slots
+tb_slots = 87;  tb_slot_z = [7, 22];                        // slot spacing measured; the driver is 28 high, its slots' height isn't measured, so tall slots
 con_win = [7.5, 93, 45];                                    // wire opening on the left: y from, y to, height (open at the bottom)
 con_wood = [48, 88];  con_wood_x = con_w - 3 - 5.3;         // wood screws down through the pillar, reached through the top
-lcd_holes = [75, 31];  lcd_bezel = [71.6, 24.6];  lcd_standoff = 4.5;  lcd_u = 43.6;  lcd_v = 80;
+lcd_holes = [75, 30.8];  lcd_bezel = [71.6, 24.6];  lcd_standoff = 4.5;  lcd_u = 43.6;  lcd_v = 80;
 joy_holes = [26.5, 20];  joy_hole_d = 26;  joy_standoff = 6;  joy_u = 63;  joy_v = 27;
 con_top = con_h0 + con_len * sin(con_tilt);
 
 // ---------- one platform (18 mm plywood); positions of the bought boxes ----------
 plat = [-60 - con_gap[1], 410, -159, 240];     // x0 x1 y0 y1; left (console) and front edges are measured, the rest is a guess
 con_turn = -90;   // console, TB6600 and breadboard: laid out as seen by the user, then turned to the board's left edge, next to the drives
-tb6600 = [-60 - tb_gap[0] - 71, -60 - con_gap[1] + tb_gap[1], 71, tb_len, 37];   // x0 y0 w d h; stands under the console, terminals to the left
+tb6600 = [-60 - tb_gap[0] - 72, -60 - con_gap[1] + tb_gap[1], 72, tb_len, 28];   // x0 y0 w d h; stands under the console, terminals to the left
 bboard = [-60 - con_gap[0] - 55, -160, 55, 165];   // full-size breadboard: x0 y0 w d, left of the console
 console_xy = [-60 - con_gap[0] + con_side, -60 - con_gap[1] + con_front];   // front-left corner of the console
 
@@ -403,16 +403,19 @@ tr_wall = 3.5;  tr_h = 30;  pw_floor = 4;       // the wall goes 3 cm up the tra
 pw_x0 = 58;  pw_x1 = 120;  pw_y = 50;  pw_t = 3;  pw_z = 75;   // box: outside in x, inside half length in y, wall, height without lid
 pw_lid = 4;  pw_mid = (pw_x0 + pw_x1) / 2;
 plug_body = [25.96, 19.20];                     // measured
-plug_flange = [30.7, 23, 2.8];                  // NOT measured: from the photos + the usual size of this plug (width, height, thickness)
+plug_flange = [30.36, 23.44, 3.19];             // measured (width, height, thickness)
 plug_z = pw_z - plug_flange[1] - 0.4;           // the flange stands here, its top just under the lid
 plug_lip = 2;  plug_gap = plug_flange[2] + 0.7;  plug_in = 2.4;    // wall in front of the flange, groove, wall behind it
 pw_y0 = -pw_y - plug_in - plug_gap - plug_lip;  // outside of the plug wall
-sw_hole = [28.2, 22];                           // body 25.88 x 21.43 + room for clip stubs; the 31.06 x 25.29 rim covers it
-sw_y = 0;  brk_y = 30;  brk_d = 10.5;  brk_body = [28.01, 13.05];  // breaker neck is 10 mm
+sw_hole = [22, 28.2];                           // body 21.43 x 25.88 + room for clip stubs; the 25.29 x 31.06 rim covers it
+sw_x = 78;  sw_y = -4;  brk_x = 105;  brk_y = -4;  brk_d = 10.5;  brk_body = [13.05, 28.01];  // side by side; breaker neck is 10 mm
+// 120 V outlet for the USB charger, in the lid at the end away from the wall plug, ground hole towards the switch
+out_y = 32;  out_face = [26.74, 26.83];  out_hole = [24, 21.9];   // face measured; body 23.31 (over the clip stubs) x 21.31 measured
+out_bev = 0.45;  out_ft = 2.4;  out_scr = 21;                     // frame that holds it: slope of the rim's bevel (from photos), thickness, screws from the middle
 pw_post = 10;  pw_tap = 4.4;                    // corner posts; an M5 screw cuts its own thread
 pw_foot = 14;  pw_out = [34, 10];            // 5 x 3 wires of 14 AWG
 // Removable wall under the plug: stands in a groove at the bottom, two M4 x 16 screws at the top.
-door_t = 3;  door_w = 57.4;  door_z = [4.3, 45.3];  door_y = -55.9;   // thickness, width, bottom and top, outer face (2 mm inside the box's outside)
+door_t = 3;  door_w = 57.4;  door_z = [4.3, 45.3];  door_y = pw_y0 + 2;   // thickness, width, bottom and top, outer face (2 mm inside the box's outside)
 door_rec = [58, 3.4];                       // recess: width, depth from the door's outer face
 door_scr = [23, 40.5];  door_tap = 3.4;     // screws: distance from the middle, height
 door_open = [[-26.5, 8], [26.5, 8], [26.5, 27.5], [18, 36], [18, 38], [14, 42], [-14, 42], [-18, 38], [-18, 36], [-26.5, 27.5]];   // way in, seen from outside
@@ -467,11 +470,27 @@ module power_door() {   // in place; prints lying on its outer face
 }
 module power_lid() {    // underside at z = pw_z
     translate([0, 0, pw_z]) difference() {
-        translate([pw_x0, pw_y0, 0]) cube([pw_x1 - pw_x0, pw_y + pw_t - pw_y0, pw_lid]);
+        union() {
+            translate([pw_x0, pw_y0, 0]) cube([pw_x1 - pw_x0, pw_y + pw_t - pw_y0, pw_lid]);
+            for (s = [-1, 1]) translate([pw_mid + s * out_scr, out_y, -10]) cylinder(d = 9, h = 11);   // screw posts for the outlet's frame
+        }
+        translate([pw_mid - out_hole[0] / 2, out_y - out_hole[1] / 2, -1]) cube([out_hole[0], out_hole[1], 9]);
+        for (s = [-1, 1]) translate([pw_mid + s * out_scr, out_y, -11]) cylinder(d = door_tap, h = 20);
         for (p = pw_screws()) translate([p[0], p[1], -1]) cylinder(d = m5, h = 9);
-        translate([pw_mid - sw_hole[0] / 2, sw_y - sw_hole[1] / 2, -1]) cube([sw_hole[0], sw_hole[1], 9]);
-        translate([pw_mid, brk_y, -1]) cylinder(d = brk_d, h = 9);
-        translate([pw_mid - brk_body[0] / 2 - 0.4, brk_y - brk_body[1] / 2 - 0.4, -1]) cube([brk_body[0] + 0.8, brk_body[1] + 0.8, 2]);  // stops it turning
+        translate([sw_x - sw_hole[0] / 2, sw_y - sw_hole[1] / 2, -1]) cube([sw_hole[0], sw_hole[1], 9]);
+        translate([brk_x, brk_y, -1]) cylinder(d = brk_d, h = 9);
+        translate([brk_x - brk_body[0] / 2 - 0.4, brk_y - brk_body[1] / 2 - 0.4, -1]) cube([brk_body[0] + 0.8, brk_body[1] + 0.8, 2]);  // stops it turning
+    }
+}
+module outlet_frame() {   // sits on the lid round the outlet's rim; leans in over the rim's bevel, so the outlet can't be pulled out
+    translate([pw_mid, out_y, pw_z + pw_lid]) difference() {
+        union() {
+            translate([-out_face[0] / 2 - 2.8, -out_face[1] / 2 - 2.8, 0]) cube([out_face[0] + 5.6, out_face[1] + 5.6, out_ft]);
+            translate([-out_scr - 5, -5, 0]) cube([2 * out_scr + 10, 10, out_ft]);
+        }
+        hull() for (z = [-0.01, out_ft + 0.01]) translate([0, 0, z]) linear_extrude(0.001)
+            square([for (i = [0, 1]) out_face[i] + 0.6 - 2 * out_bev * z], center = true);
+        for (s = [-1, 1]) translate([s * out_scr, 0, -1]) cylinder(d = 4.5, h = 9);
     }
 }
 module power_fit_test() {   // just the plug's end of the box: check that the plug slides in
@@ -537,6 +556,8 @@ else if (part == "power_box") power_box();
 else if (part == "power_lid") translate([0, 0, pw_z + pw_lid]) rotate([180, 0, 0]) power_lid();           // top face down
 else if (part == "power_fit_test") power_fit_test();
 else if (part == "power_door") translate([0, 0, -door_y]) rotate([90, 0, 0]) power_door();
+else if (part == "outlet_frame") translate([0, 0, -pw_z - pw_lid]) outlet_frame();
+else if (part == "v_outlet_frame") outlet_frame();
 else if (part == "v_power_box") power_box();
 else if (part == "v_power_lid") power_lid();
 else if (part == "v_power_door") power_door();
@@ -574,6 +595,6 @@ else if (part == "info") echo(str("{",
   ",\"drive_d\":", drive_d, ",\"drive_h\":", drive_h, ",\"room\":", room, ",\"con_turn\":", con_turn, ",\"tb6600\":", tb6600, ",\"bboard\":", bboard,
   ",\"console_xy\":", console_xy, ",\"con_w\":", con_w, ",\"con_run\":", con_run, ",\"con_top\":", con_top, ",\"con_h0\":", con_h0,
   ",\"tr_r\":", tr_r, ",\"tr_wall\":", tr_wall, ",\"tr_od\":", tr_od, ",\"tr_ring\":", tr_ring, ",\"pw_floor\":", pw_floor, ",\"pw_x\":", [pw_x0, pw_x1], ",\"pw_y\":", pw_y, ",\"pw_y0\":", pw_y0,
-  ",\"door_w\":", door_w, ",\"door_z\":", door_z, ",\"pw_t\":", pw_t, ",\"pw_z\":", pw_z, ",\"pw_lid\":", pw_lid, ",\"pw_mid\":", pw_mid, ",\"sw_y\":", sw_y, ",\"sw_hole\":", sw_hole, ",\"brk_y\":", brk_y, ",\"brk_d\":", brk_d,
+  ",\"sw_x\":", sw_x, ",\"brk_x\":", brk_x, ",\"out_y\":", out_y, ",\"out_hole\":", out_hole, ",\"out_face\":", out_face, ",\"out_ft\":", out_ft, ",\"out_scr\":", out_scr, ",\"door_w\":", door_w, ",\"door_z\":", door_z, ",\"pw_t\":", pw_t, ",\"pw_z\":", pw_z, ",\"pw_lid\":", pw_lid, ",\"pw_mid\":", pw_mid, ",\"sw_y\":", sw_y, ",\"sw_hole\":", sw_hole, ",\"brk_y\":", brk_y, ",\"brk_d\":", brk_d,
   ",\"plug_z\":", plug_z, ",\"plug_flange\":", plug_flange, ",\"plug_in\":", plug_in, ",\"plug_gap\":", plug_gap,
   ",\"con_tilt\":", con_tilt, ",\"lcd_v\":", lcd_v, ",\"lcd_u\":", lcd_u, ",\"joy_u\":", joy_u, ",\"con_gap\":", con_gap, ",\"tb_gap\":", tb_gap, ",\"tb_y\":", tb_y, ",\"tb_len\":", tb_len, ",\"tb_slots\":", tb_slots, ",\"con_t\":", con_t, ",\"con_pillar\":", con_pillar, ",\"con_win\":", con_win, ",\"joy_standoff\":", joy_standoff, ",\"joy_v\":", joy_v, "}"));

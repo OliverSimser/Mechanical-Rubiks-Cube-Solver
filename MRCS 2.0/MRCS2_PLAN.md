@@ -45,7 +45,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
   3. Use **lever nuts** (two Wago 221-415 per colour, joined by a short wire) to split each of its wires 5 ways, one to each drive. The box's wall under the plug comes off to reach them. Each drive also gets its **ground** wire.
 - **Where the wiring goes:** no separate electrical box. The split happens inside the closed power box, and only whole insulated wires come out.
 - **No GFCI outlet.** Servo drives can trip them for no reason.
-- **The old TB6600** (for the NEMA) runs off a **12 V 2 A wall adapter**.
+- **The old TB6600** (for the NEMA) runs off the **12 V adapter's bare board**, wired to 120 V inside the power box (after the breaker and switch). It carries live 120 V, so it needs a cover. The **5 V USB charger** for the ESP32 plugs into the outlet in the power box's lid.
 - Add a **120 Ω resistor** on the last drive in the RS485 chain.
 
 ### The smart cube

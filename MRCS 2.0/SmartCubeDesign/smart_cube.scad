@@ -28,17 +28,18 @@ boss_r       = 3.6;   // screw boss inside the core
 insert_d     = 4.0;   // hole for M3 heat-set insert (check your insert's datasheet)
 insert_depth = 6.5;
 sensor_r     = 5.8;   // Hall sensors: distance from the axis (same as magnet_r)
-sensor_w     = 3.4;   // pocket for a TO-92 "UA" Hall sensor (e.g. US1881): 4.06 x 3.0 x 1.52 mm body,
+sensor_w     = 3.2;   // pocket for a TO-92 "UA" Hall sensor (e.g. US1881): 4.06 x 3.0 x 1.52 mm body,
 sensor_l     = 4.4;   // lying flat with its marked face up towards the magnets; legs bend down into the core
 sensor_skin  = 1.65;  // core wall over the middle of the pocket; the round core thins it to 0.8 mm at the outer corners
-leg_relief   = 1.2;   // extra pocket width on the outer side, below the body, where the legs bend down
+leg_relief   = 1.3;   // extra pocket width on the outer side, below the body, where the legs bend down
 leg_drop     = 0.6;   // the relief starts this far below the sensor's marked face
-sensor_grip  = 3.95;  // between the ribs that hold the 4.06 mm wide body (print holder_test, then set this)
+leg_slot     = 3.5;   // width of that relief: wider than the 3 legs (3.0 mm), narrower than the body
+sensor_grip  = 3.98;  // between the pads that hold the 4.06 mm wide body (print holder_test, then set this)
 sensor_angles = [-22.5, 112.5];   // A and B: 135 deg apart = electrically 45 deg (B reads inverted), leaves room for TO-92
 
 // ---------- centre ----------
 magnet_d   = 4.4;     // pocket for 4 x 2 mm disc magnets; only the ribs touch the magnet
-magnet_grip = 3.9;    // circle between the 4 ribs: the magnet is pushed in and stays (print holder_test, then set this)
+magnet_grip = 3.9;    // circle between the 4 ribs: the magnet is pushed in and stays (tested: 3.9 holds for good)
 magnet_h   = 2.2;     // magnet thickness + 0.2 so the magnet sits flush with the underside
 magnet_r   = 5.8;     // keeps a 0.9 mm wall to the side of the centre's foot and 2 mm to the screw hole
 screw_d    = 3.4;     // M3 clearance
@@ -102,24 +103,27 @@ module magnet_pocket(grip) {
         for (a = [45:90:315]) rotate(a) translate([grip/2, -0.4, 0.6]) cube([2, 0.8, magnet_h]);
     }
 }
-// Hole for one Hall sensor: its marked face goes against z = 0, the body hangs down, legs towards +x. 2 ribs per side grip it.
+// Hole for one Hall sensor: its marked face goes against z = 0, the body hangs down, legs towards +x.
+// The two ends are flat pads that squeeze the 4.06 mm wide body; they widen below it so it starts easily. The leg slot is
+// narrower than the body, so the sensor can't slide towards it or go in the wrong way round.
 module sensor_pocket(grip, depth) {
+    pad = 1.7;      // depth of the grip (the body is 1.52 mm thick)
     difference() {
         translate([-sensor_w/2, -sensor_l/2, -depth]) cube([sensor_w, sensor_l, depth]);
-        for (x = [-0.9, 0.7], s = [-1, 1]) translate([x, s > 0 ? grip/2 : -grip/2 - 2, -1.7]) cube([0.7, 2, 2]);
+        for (s = [0, 1]) mirror([0, s, 0]) translate([-1.1, 0, 0]) rotate([90, 0, 90]) linear_extrude(1.1 + sensor_w/2 + 0.01)
+            polygon([[grip/2, 1], [grip/2, -pad], [sensor_l/2 + 0.02, -pad - 0.4], [sensor_l/2 + 1, -pad - 0.4], [sensor_l/2 + 1, 1]]);
     }
-    translate([0, -sensor_l/2, -depth]) cube([sensor_w/2 + leg_relief, sensor_l, depth - leg_drop]);   // legs bend down here
+    translate([0, -leg_slot/2, -depth]) cube([sensor_w/2 + leg_relief, leg_slot, depth - leg_drop]);   // legs bend down here
+    if (depth > pad + 0.5) translate([0, -sensor_l/2, -depth]) cube([sensor_w/2 + leg_relief, sensor_l, depth - pad - 0.5]);
 }
-// Try-out block: 3 magnet holes and 3 sensor holes, tight to loose (1, 2, 3 dots).
-magnet_grips = [3.8, 3.9, 4.0];
-sensor_grips = [3.85, 3.95, 4.05];
+// Try-out block: 3 sensor holes, tight to loose (1, 2, 3 dots). The magnet size is settled: 3.9 fits.
+sensor_grips = [3.88, 3.98, 4.08];
 module holder_test() {
     difference() {
-        translate([-6, -6, 0]) cube([36, 23, 6]);
+        translate([-6, -6.5, 0]) cube([36, 12, 6]);
         for (i = [0:2]) translate([i * 12, 0, 0]) {
-            translate([0, 0, 6]) mirror([0, 0, 1]) magnet_pocket(magnet_grips[i]);
-            translate([0, 10, 6 - 2.4]) mirror([0, 0, 1]) sensor_pocket(sensor_grips[i], 3);
-            for (n = [0:i]) translate([2 * (n - i/2), 5, 5.4]) cylinder(d = 1.2, h = 2);
+            translate([0, 0, 6 - 2.4]) mirror([0, 0, 1]) sensor_pocket(sensor_grips[i], 3);
+            for (n = [0:i]) translate([2.6 * (n - i/2), -4.3, 5.4]) cylinder(d = 1.6, h = 2);
         }
     }
 }

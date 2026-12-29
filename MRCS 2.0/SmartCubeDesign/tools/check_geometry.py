@@ -8,8 +8,8 @@ S = 100; H = S / 2; a = S / 6; b = 14; c = 9
 R0, R1, R2 = 20, 32, 40
 g = 0.35; centre_lift = 1.0
 core_wall = 2.4; boss_r = 3.6; insert_d = 4.0; insert_depth = 6.5
-sensor_r = 5.8; sensor_w = 3.4; sensor_l = 4.4; sensor_skin = 1.65; leg_relief = 1.2; leg_drop = 0.6; sensor_angles = [-22.5, 112.5]
-sensor_grip = 3.95; magnet_grip = 3.9; boss_z = 12.0         # push-fit ribs; the holder cone round each boss starts at boss_z
+sensor_r = 5.8; sensor_w = 3.2; sensor_l = 4.4; sensor_skin = 1.65; leg_relief = 1.3; leg_slot = 3.5; leg_drop = 0.6; sensor_angles = [-22.5, 112.5]
+sensor_grip = 3.98; magnet_grip = 3.9; boss_z = 12.0         # push-fit ribs / pads; the holder cone round each boss starts at boss_z
 magnet_d = 4.4; magnet_h = 2.2; magnet_r = 5.8
 screw_d = 3.4; bore_d = 8; bore_floor = 30.5; cap_d = 14; cap_h = 2.5
 round_sphere = 0.92 * H * math.sqrt(3); round_cyl = 0.97 * H * math.sqrt(2)
@@ -114,8 +114,10 @@ r_out = R0 - g / 2; r_in = r_out - core_wall
 zi = math.sqrt(r_in ** 2 - sensor_r ** 2); zo = math.sqrt(r_out ** 2 - sensor_r ** 2)
 check("pocket width vs sensor body 3.0 mm", sensor_w - SENSOR[1], 0.2)
 check("pocket length vs sensor body 4.06 mm", sensor_l - SENSOR[0], 0.2)
-check("ribs squeeze the sensor (total)", SENSOR[0] - sensor_grip, 0.05)
-check("ribs squeeze the sensor, not too much", SENSOR[0] - sensor_grip, 0.2, "max")
+check("pads squeeze the sensor (total)", SENSOR[0] - sensor_grip, 0.05)
+check("pads squeeze the sensor, not too much", SENSOR[0] - sensor_grip, 0.2, "max")
+check("leg slot vs the 3 legs (3.0 mm)", leg_slot - 3.0, 0.4)
+check("leg slot stops the body (total)", SENSOR[0] - leg_slot, 0.4)
 # holder walls: the cone's underside at the middle of the sensor must be below the sensor's back
 check("holder wall reaches past the sensor's back (at its middle)", (zo - sensor_skin - SENSOR[2]) - (boss_z + sensor_r - boss_r), 0.5)
 def skin(x, y, z): return r_out - math.sqrt(x * x + y * y + z * z)

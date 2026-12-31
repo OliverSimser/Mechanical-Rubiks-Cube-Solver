@@ -8,7 +8,7 @@
 // Arduino IDE: board "ESP32S3 Dev Module", PSRAM "OPI PSRAM", Flash Size "8MB". Library: AccelStepper.
 // five_face_solver.h / .cpp must sit in this sketch folder.
 //
-// Before the first run, on each drive's keypad: C0A.00 = station number (U=1, R=2, F=3, L=4, B=5), leave
+// Before the first run, on each drive's keypad: C0A.00 = station number (F=1, R=2, B=3, L=4, U=5), leave
 // C0A.01 = 7 (115200) and C0A.02 = 0 (8N1). Everything else is set by this sketch at start-up (not saved to EEPROM).
 
 #include <Arduino.h>
@@ -37,14 +37,17 @@ const size_t HISTORY_MAX = 2000;
 // Set by the LCD/joystick menu. true = mirror the smart cube's moves on the machine.
 volatile bool flashMode = false;
 
-// ---------- servo drives: start slow and safe, shorten while testing (serial: gap / speed / accel) ----------
-const uint8_t SERVO_ADDR[6] = {1, 2, 3, 0, 4, 5};    // Modbus station per face U R F D L B (D has no servo)
+// ---------- servo drives: start slow and safe, shorten while testing (serial: fast / slow / gap / speed / accel) ----------
+const uint8_t SERVO_ADDR[6] = {5, 2, 1, 0, 4, 3};    // motor number (Modbus station) per face U R F D L B; D has no servo
+// Seen from the front: 1 = front, blue (F); 2 = left, red (R); 3 = back, green (B); 4 = right, orange (L); 5 = bottom, yellow (U)
 const int8_t SERVO_SIGN[6] = {1, 1, 1, 0, 1, 1};     // flip to -1 if that face turns the wrong way
 const int32_t COUNTS_PER_QUARTER = 2500;              // drive default C00.02 = 10000 counts per motor turn
 uint16_t servoRpm = 300;                              // C11.08 planning speed
 uint16_t servoAccelMs = 100;                          // C11.0A / C11.0C: time to go 0 -> 1000 rpm
 uint32_t turnGapMs = 400;                             // pause after every move before the next one starts
-const uint16_t TORQUE_LIMIT = 1000;                   // 0.1 % of rated (1.27 N·m): 1000 = 1.27 N·m, max ~1570 = 2 N·m
+uint16_t servoTorque = 1000;                          // 0.1 % of rated (1.27 N·m): 1000 = 1.27 N·m, max ~1570 = 2 N·m
+uint16_t servoStiffness = 12;                         // C00.05: how hard the drive holds position (drive default 12)
+uint16_t servoSpeedFf = 0;                            // C01.14, 0.1 %: the drive pushes ahead of the move
 const uint32_t MOVE_TIMEOUT_MS = 1500;                // on top of the expected move time
 const uint8_t COIN_BIT = 1;                           // U40.05 bit of DO2 (default: position reached); reads 0 when reached
 const int32_t POS_TOLERANCE = 20;                     // counts (0.7°) from the target to count a move as done
@@ -178,6 +181,8 @@ const uint16_t STORE = 0x0A05;                        // C0A.05: 0 = Modbus writ
 const uint16_t CONTROL_MODE = 0x0000;                 // C00.00: 0 = position mode
 const uint16_t POS_SOURCE = 0x0300;                   // C03.00: 1 = internal position planning
 const uint16_t TORQUE_POS = 0x0343, TORQUE_NEG = 0x0344;   // C03.43 / C03.44 internal torque limits, 0.1 %
+const uint16_t STIFFNESS = 0x0005;                    // C00.05
+const uint16_t FF_SOURCE = 0x0113, FF_GAIN = 0x0114;  // C01.13 speed feedforward on/off, C01.14 amount (0.1 %)
 const uint16_t SON_LOGIC = 0x0411;                    // C04.11: DI5 (S-ON) logic; 1 = active with nothing wired
 const uint16_t DI6_FUNC = 0x0414, DI6_LOGIC = 0x0415; // C04.14 / C04.15: DI6 = 19 (position planning trigger)
 const uint16_t PLAN_MODE = 0x1100, PLAN_REL = 0x1101; // C11.00 = 3 (PP mode: one move per trigger), C11.01 = 1 relative
@@ -252,7 +257,10 @@ bool mbRead32(uint8_t addr, uint16_t reg, int32_t &val, int tries = 3) {
 
 bool setProfile(uint8_t a) {
   return mbWrite16(a, Reg::SPEED, servoRpm) && mbWrite32(a, Reg::ACCEL, servoAccelMs)
-      && mbWrite32(a, Reg::DECEL, servoAccelMs) && mbWrite32(a, Reg::WAIT_TIME, 0);
+      && mbWrite32(a, Reg::DECEL, servoAccelMs) && mbWrite32(a, Reg::WAIT_TIME, 0)
+      && mbWrite16(a, Reg::TORQUE_POS, servoTorque) && mbWrite16(a, Reg::TORQUE_NEG, servoTorque)
+      && mbWrite16(a, Reg::STIFFNESS, servoStiffness)
+      && mbWrite16(a, Reg::FF_GAIN, servoSpeedFf) && mbWrite16(a, Reg::FF_SOURCE, servoSpeedFf ? 1 : 0);
 }
 
 // Puts one drive into "PP mode": every rising edge on DI6 runs one relative move of C11.06 counts.
@@ -269,8 +277,6 @@ bool configureDrive(int face) {
          && mbWrite16(a, Reg::PLAN_REL, 1)
          && mbWrite16(a, Reg::DI6_LOGIC, 0)
          && mbWrite16(a, Reg::DI6_FUNC, 19)
-         && mbWrite16(a, Reg::TORQUE_POS, TORQUE_LIMIT)
-         && mbWrite16(a, Reg::TORQUE_NEG, TORQUE_LIMIT)
          && setProfile(a)
          && mbWrite16(a, Reg::SON_LOGIC, 1);              // servo on: holds its position from now on
   Serial.printf("Drive %c (station %u): %s\n", FACES[face], a, ok ? "ready" : "CONFIG FAILED");
@@ -561,6 +567,21 @@ void handleSerial() {
   else if (s == "servos off") setServos(false);
   else if (s == "servos on") setServos(true);
   else if (s.startsWith("gap ")) { turnGapMs = s.substring(4).toInt(); Serial.printf("gap %lu ms\n", (unsigned long)turnGapMs); }
+  else if (s == "fast" || s == "slow") {      // fast = the settings that gave 21 ms quarter turns in servo_90_test
+    if (motion != Motion::IDLE || !pending.empty()) { Serial.println("Wait until the machine stops"); return; }
+    bool fast = s == "fast", ok = true;
+    servoRpm = fast ? 3000 : 300;
+    servoAccelMs = fast ? 5 : 100;
+    servoTorque = fast ? 1200 : 1000;
+    servoStiffness = fast ? 22 : 12;
+    servoSpeedFf = fast ? 700 : 0;
+    for (int f = 0; f < 6; f++) if (driveReady[f] && !setProfile(SERVO_ADDR[f])) {
+      ok = false;
+      Serial.printf("Drive %c did not take the new settings\n", FACES[f]);
+    }
+    Serial.printf("%s settings%s, quarter turn about %lu ms, gap %lu ms\n", fast ? "FAST" : "gentle", ok ? "" : " NOT set everywhere: try again",
+                  (unsigned long)expectedMoveMs(1), (unsigned long)turnGapMs);
+  }
   else if (s.startsWith("speed ") || s.startsWith("accel ")) {
     if (motion != Motion::IDLE) { Serial.println("Wait until the machine stops"); return; }
     if (s[0] == 's') servoRpm = constrain(s.substring(6).toInt(), 10, 3000);
@@ -574,7 +595,7 @@ void handleSerial() {
     Serial.println("Usage: R  R'  R2 (not while solving)");
   }
   else Serial.println("Commands: flash on, flash off, solve, state, history, solved, reset, cal, ping, drives, "
-                      "servos on/off, gap <ms>, speed <rpm>, accel <ms>, or a move like R U' F2");
+                      "servos on/off, fast, slow, gap <ms>, speed <rpm>, accel <ms>, or a move like R U' F2");
 }
 
 void setup() {

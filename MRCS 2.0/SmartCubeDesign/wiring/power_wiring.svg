@@ -8,7 +8,7 @@
 <rect x="244" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
 <text x="322" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
 <text x="322" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 1</text>
-<text x="322" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">bottom motor</text>
+<text x="322" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">front (blue)</text>
 <text x="280" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
 <rect x="267" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
 <text x="365" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
@@ -17,7 +17,7 @@
 <rect x="459" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
 <text x="537" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
 <text x="537" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 2</text>
-<text x="537" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">right motor (R)</text>
+<text x="537" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">left (red)</text>
 <text x="495" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
 <rect x="482" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
 <text x="580" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
@@ -26,7 +26,7 @@
 <rect x="674" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
 <text x="752" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
 <text x="752" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 3</text>
-<text x="752" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">front motor</text>
+<text x="752" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">back (green)</text>
 <text x="710" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
 <rect x="697" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
 <text x="795" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
@@ -35,7 +35,7 @@
 <rect x="889" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
 <text x="967" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
 <text x="967" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 4</text>
-<text x="967" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">left motor (L)</text>
+<text x="967" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">right (orange)</text>
 <text x="925" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
 <rect x="912" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
 <text x="1010" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
@@ -44,7 +44,7 @@
 <rect x="1104" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
 <text x="1182" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
 <text x="1182" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 5</text>
-<text x="1182" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">back motor</text>
+<text x="1182" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">bottom (yellow)</text>
 <text x="1140" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
 <rect x="1127" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
 <text x="1225" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>

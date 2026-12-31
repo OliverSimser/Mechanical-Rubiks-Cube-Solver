@@ -63,7 +63,7 @@ javac --enable-preview --release 24 -d /tmp/mrcs1 "MRCS 1.0/src/java/"*.java && 
 
 **Move encoding.** Face order is always `URFDLB` (D is index 3). Move index = `3 * face + quarters - 1`, where quarters 1 = clockwise, 2 = half, 3 = counter-clockwise.
 
-**Servo drives.** Drives are configured over Modbus at start-up and not saved to EEPROM; only the station number is set on the keypad (U=1, R=2, F=3, L=4, B=5). Register comments cite the drive manual's parameter names. The motor code was written from the manual and, per the plan, has not been tested on a real drive.
+**Servo drives.** Drives are configured over Modbus at start-up and not saved to EEPROM; only the station number is set on the keypad (F=1 front/blue, R=2 left/red, B=3 back/green, L=4 right/orange, U=5 bottom/yellow; the cube sits upside down). Register comments cite the drive manual's parameter names. The motor code was written from the manual and, per the plan, has not been tested on a real drive.
 
 **CAD pipeline.** `.scad` → export script → `stl/**/print` (print orientation) and `stl/**/view` (in place, loaded by the viewer). After changing geometry, re-export and rerun the matching check:
 - `smart_cube.scad` dimensions are copied by hand into `tools/check_geometry.py`; update both.

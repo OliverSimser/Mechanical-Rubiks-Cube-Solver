@@ -65,8 +65,8 @@ $("notes").innerHTML = `
 <li><b>Cord:</b> use a 3-prong desktop PC cord (SJT, 300 V insulation), not the 2-wire laptop cord. The drives need ground.
   The plug's middle pin must be wired straight through to the drives' ground; check it with a multimeter.</li>
 <li><b>Power box:</b> drop the transformer in, slide the plug's flange down its groove, put the switch and breaker in the lid, then screw the lid on
-  with 4 × M5 × 25 (they cut their own thread). Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
-  The wall under the plug comes off with 2 × M4 × 16 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
+  with 4 × M4 × 20 + nuts: slide the nuts into the slots in the corner posts first, before the lid goes on. Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
+  The wall under the plug comes off with 2 × M3 × 20 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
 <li><b>Splitting:</b> inside the power box, no separate electrical box. 240 V and 0 V each go to all 5 drives. Ground goes from the plug to one drive's ground screw, then from drive to drive.
   Lever nuts: 2 linked for red 1 (white wires to the drives; red 2 is not used, cap its end because it is live), 2 linked for neutral, and a 3-way for blue 2 (12 V board, outlet).
   See <a href="wiring/power_wiring.svg">the wiring diagram</a>. First measure that the two blues match each other. The 13 wires (11 to the drives, 2 to the 12 V board) leave through the slot at the back</li>
@@ -98,8 +98,9 @@ $("notes").innerHTML = `
 </ul>
 <h4>Bottom servo, NEMA on top</h4>
 <ul>
-<li><b>The cube sits upside down:</b> white (U) on the bottom servo, yellow (D) on the NEMA. The solver never turns D, so the slow NEMA is
-  still only used for mirroring and the firmware doesn't change. Orange and red stay at the back and front; green (L) is now on the right.</li>
+<li><b>Motor numbers,</b> seen from the front: 1 front (blue, F), 2 left (red, R), 3 back (green, B), 4 right (orange, L), 5 bottom (yellow, U).</li>
+<li><b>The cube sits upside down:</b> yellow (U) on the bottom servo, white (D) on the NEMA. The solver never turns D, so the slow NEMA is
+  still only used for mirroring.</li>
 <li><b>Weight:</b> the cube pushes straight down the shaft with about 1.2 N. That adds roughly 0.2% of the motor's rated torque as friction.</li>
 <li><b>Mounting:</b> the cradle plate fits round the motor's Ø50 circle and bolts to its flange. Bolt the motor in first. Lay the base
   ring on the wood, lower the cradle's feet into its cutouts, then screw both down. The bottom motor's plugs face the wide opening, towards the transformer.</li>
@@ -108,8 +109,8 @@ $("notes").innerHTML = `
 </ul>
 <h4>Loading the cube</h4>
 <ol><li>Take out the 4 bridge screws and lift the bridge off, with the NEMA and its attachment on it.</li><li>Take out the 4 foot screws of each side bracket, slide the brackets back 13 mm.</li>
-<li>Set the cube on the bottom servo, white side down, red to the front.</li><li>Push the brackets in to the base stops, put the foot screws back.</li>
-<li>Lower the bridge so the attachment goes into the yellow centre, then tighten its 4 screws.</li></ol>
+<li>Set the cube on the bottom servo, yellow side down, blue to the front, red on the left.</li><li>Push the brackets in to the base stops, put the foot screws back.</li>
+<li>Lower the bridge so the attachment goes into the white centre, then tighten its 4 screws.</li></ol>
 <h4>Printing</h4>
 <table>
 <tr><td><b>Part</b></td><td><b>Material</b></td><td><b>Settings / orientation (as exported)</b></td></tr>
@@ -126,7 +127,8 @@ $("notes").innerHTML = `
 <ul>
 <li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 20 socket (no washers), 5 × M3 × 12 + nuts.</li>
 <li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out).</li>
-<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 6 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M4 × 16 for the TB6600's oval slots, 4 × M3 × 6 for the LCD (longer ones poke through the panel), 4 × M3 × 8 for the joystick.</li>
+<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 6 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M3 × 16 + nuts for the TB6600's oval slots (nuts in the channels on the outside of the pillar), 4 × M2.5 × 12 + nuts for the LCD and 4 × M2.5 × 16 + nuts for the joystick (heads on top of the panel, nuts under the boards).</li>
+<li>Power box: 4 × M4 × 20 + nuts for the lid, 2 × M3 × 20 + nuts for the wall under the plug (nuts pressed into the pockets inside), 2 × M3 × 20 + nuts for the outlet frame.</li>
 <li>Felt pads (0.5 mm) between each side servo and its block.</li>
 <li>4 × Wago 221-415, 1 × Wago 221-413, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter (board only), 5 V USB charger.</li>
 </ul>`;
@@ -218,6 +220,7 @@ const sides = [];    // everything that belongs to the 4 side motors
 const movers = [];   // {obj, axis: Vector3 (in the parent's frame), factor, lift}
 const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 const yawTilt = deg => new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(deg)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
+const MOTOR = { F: "1 – front (blue)", R: "2 – left (red)", B: "3 – back (green)", L: "4 – right (orange)", U: "5 – bottom (yellow)" };
 const FACE = {   // the cube sits upside down: U on the bottom servo, D on the NEMA on top
   D: new THREE.Matrix4(), U: new THREE.Matrix4().makeRotationX(Math.PI),
   L: yawTilt(0), B: yawTilt(90), R: yawTilt(180), F: yawTilt(270),
@@ -232,8 +235,8 @@ function build(J, S) {
   const motorMatrix = f => f !== "U" ? faceMatrix(f)
     : new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(J.crad_turn)).multiply(faceMatrix(f));
 
-  // cube: white U, red F, blue R, orange B, green L, yellow D; centre stickers left off (the attachments go there)
-  const s = J.cube / 3, col = { U: 0xffffff, D: 0xffd500, F: 0xc41e3a, B: 0xff5800, R: 0x0051ba, L: 0x009e60 };
+  // cube: yellow U, blue F, red R, green B, orange L, white D; centre stickers left off (the attachments go there)
+  const s = J.cube / 3, col = { U: 0xffd500, D: 0xffffff, F: 0x0051ba, B: 0x009e60, R: 0xc41e3a, L: 0xff5800 };
   const cube = new THREE.Group();
   cube.position.z = Hc;
   G.cube.add(cube);
@@ -278,11 +281,11 @@ function build(J, S) {
       if (f !== "U" && f !== "D") sides.push(holder);
       movers.push({ obj: mesh, axis: Z, factor, lift: f === "D" });
     }
-    if (f === "D") movers.push({ obj: label("NEMA 17 (17HE19-2004S) – D (yellow), mirroring only", [0, 0, Hc + J.nema_face + J.nema_len + 12]), axis: Z, factor: 1.3, lift: true });
+    if (f === "D") movers.push({ obj: label("NEMA 17 (17HE19-2004S) – D (white), mirroring only", [0, 0, Hc + J.nema_face + J.nema_len + 12]), axis: Z, factor: 1.3, lift: true });
     else {
       const ax = axisOf(f);
       const p = ax.clone().multiplyScalar(J.servo_face + J.servo_len / 2).add(new THREE.Vector3(0, f === "U" ? -45 : 0, Hc + (f === "U" ? 0 : 42)));
-      movers.push({ obj: label(f === "U" ? "A6 servo – U (white), shaft up" : `A6 servo – ${f}`, p.toArray()), axis: ax, factor: f === "U" ? 0 : 1 });
+      movers.push({ obj: label(`Motor ${MOTOR[f]}`, p.toArray()), axis: ax, factor: f === "U" ? 0 : 1 });
       if (f !== "U") sideLabels.push(movers[movers.length - 1].obj);
     }
   }
@@ -366,7 +369,7 @@ function build(J, S) {
   label("12 V board: live 120 V, needs a cover", [psu[0], psu[1], 44]);
 
   const drives = [];
-  "URFLB".split("").forEach((f, k) => {   // side by side, screwed to the board, front panel (display, terminals) up, network sockets to the front
+  "FRBLU".split("").forEach((f, k) => {   // side by side, screwed to the board, front panel (display, terminals) up, network sockets to the front
     const cx = J.drive_x0 + k * J.pitch, y0 = J.drive_y0, z = J.drive_h;
     box([39.4, J.drive_d, z], cx, y0 + J.drive_d / 2, 0, M.drive);
     box([30, 18, 2], cx, y0 + 12, z, mat(0x111111));
@@ -375,7 +378,7 @@ function build(J, S) {
     box([22, 34, 18], cx, y0 + 145, z, mat(0x111111));
     box([14, 3, 30], cx + 5, y0 - 1, 80, mat(0xadb5bd));
     box([18, 10, 8], cx - 10, y0 + J.drive_d + 5, 42, mat(0xced4da));   // ground screws, on the end below the terminals
-    label(`A6-400RS – ${f}`, [cx, y0 + 10 + k * 26, z + 14]);
+    label(`Drive ${MOTOR[f]}`, [cx, y0 + 10 + k * 26, z + 14]);
     drives.push({ f, k, cx, l1: [cx - 6, y0 + 160, z + 14], l2: [cx, y0 + 160, z + 14], gnd: [cx - 10, y0 + J.drive_d + 5, 50],
       mot: [cx, y0 + 134, z + 18], enc: [cx, y0 + 100, z + 6], rs: [cx + 5, y0 - 4, 95] });
   });

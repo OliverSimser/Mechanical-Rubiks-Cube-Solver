@@ -211,7 +211,16 @@ check("outlet frame leans over the rim (each side, if its bevel is as in the pho
 check("charger (up to 30 mm wide) to the frame's screw heads", J["out_scr"] - 4 - 15, 1)
 check("room under the outlet's tabs for wires", J["pw_z"] + J["pw_lid"] - 20.8 - 11 - J["pw_floor"], 35)
 check("charger to the L motor", (cv[0] + cv[2] / 2 - J["out_y"] - 18) - (J["servo_face"] + J["servo_len"]), 5)
-check("lid screws (M5 x 25) end above the bottom of their holes", 22 - (25 - J["pw_lid"]), 0.5)
+tip = 20 - J["pw_lid"]                                        # M4 x 20 lid screw: how far below the lid it ends
+nut_low = J["pw_nut_z"] + J["nut4"][1]
+check("lid screws (M4 x 20): thread past the nut", tip - nut_low, 1)
+check("lid screws (M4 x 20) end above the bottom of their holes", 22 - tip, 0.5)
+check("lid nut slot: plastic beside the nut", (J["pw_post"] - J["nut4"][0]) / 2, 1.2)
+check("lid nut slot: plastic above the nut", J["pw_nut_z"], 6)
+grip = -J["pw_y"] + J["pw_post"] - J["door_nut"] - J["door_y"]
+check("door screws (M3 x 20): thread past the nut", 20 - grip - 2.4, 0.5)
+check("door screws (M3 x 20): what sticks out inside the box", 20 - grip - J["door_nut"], 6, less=True)
+check("outlet frame screws (M3 x 20): thread past the nut", 20 - J["out_ft"] - J["pw_lid"] - 10 - 2.4, 0.5)
 check("space under all the tabs for 6 lever nuts + wires", (px[1] - px[0] - 6) * 2 * J["pw_y"] * (brk_low - J["pw_floor"]) / 1000, 150, "cm3")
 check("breaker body (13 mm) to the side wall", px[1] - J["pw_t"] - J["brk_x"] - 13.05 / 2, 4)
 check("switch rim covers its hole: long side", (31.06 - J["sw_hole"][1]) / 2, 1)
@@ -235,8 +244,16 @@ check("joystick board above the driver (28 high)", low - tb[4], 3)
 check("LCD board (80 wide) inside the walls", min(J["lcd_u"] - 40 - J["con_t"], J["con_w"] - J["con_t"] - J["lcd_u"] - 40), 0.5)
 check("LCD board to the joystick board along the panel", J["lcd_v"] - 18 - J["joy_v"] - 13, 5)
 
+board = 1.6                                                  # circuit board thickness
+check("LCD screws (M2.5 x 12): thread past the nut", 12 - J["con_t"] - J["lcd_standoff"] - board - 2, 0.5)
+check("joystick screws (M2.5 x 16): thread past the nut", 16 - J["con_t"] - J["joy_standoff"] - board - 2, 0.5)
+check("joystick screw tips above the driver (28 high)", J["con_h0"] + (J["joy_v"] - 10) * math.sin(tilt) - 16 * math.cos(tilt) - tb[4], 3)
+for fl in (1.0, 2.5):                                        # the TB6600 flange's thickness isn't measured
+    check(f"driver screws (M3 x 16), flange {fl} mm: thread past the nut", 16 - fl - (J["con_pillar"] - J["tb_nut"]) - 2.4, 0.5)
+    check(f"driver screws (M3 x 16), flange {fl} mm: tip stays inside the pillar", J["con_pillar"] - (16 - fl), 0.5)
+
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
-for name in ("fit_test", "cube_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "servo_bracket_top", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
+for name in ("fit_test", "cube_fit_test", "top_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "servo_bracket_top", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
              "top_bridge", "control_console", "power_box", "power_lid", "power_door", "outlet_frame"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)

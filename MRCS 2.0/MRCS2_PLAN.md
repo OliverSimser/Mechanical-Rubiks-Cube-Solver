@@ -31,7 +31,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 ### Motors
 - We ordered **5 AC servos** (StepperOnline A6, 400 W). Only a few were in stock, so they came in two shipments. They've arrived.
 - Servos go on **U, R, F, L, B**. **D** keeps the old NEMA stepper, and it only moves when *copying* the smart cube.
-- **The cube sits upside down in the machine:** white (U) faces down onto a servo, yellow (D) faces up to the NEMA. The heavy servo stands on the wood and the light NEMA goes on top, and the firmware stays the same. Seen from the front (red), green (L) is on the right.
+- **The cube sits upside down in the machine:** yellow (U) faces down onto a servo, white (D) faces up to the NEMA. The heavy servo stands on the wood and the light NEMA goes on top, and the firmware stays the same. Seen from the front (blue), red (R) is on the left, orange (L) is on the right and green (B) is at the back.
 - The solver never turns D. It solves using only 5 faces, which costs a few extra moves but saves a sixth expensive motor.
 - All 5 servo drives talk to the ESP32 over **one RS485 cable** chained from drive to drive, so they need only **one small RS485 module**. Get a 3.3 V one that sends both ways. Skip the 5 V-only MAX485 boards and the "unidirectional" ones.
 - Leave a **generous pause between turns** at first. Speed things up once it's reliable.
@@ -78,7 +78,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
    - Joystick hole spacing.
    - TB6600 box size.
 2. **Test the smart cube with one face first.** Use just the Hall sensors and magnets with printed parts, and see if it catches every turn.
-3. **Set up each servo drive on its keypad.** Give them station numbers U = 1, R = 2, F = 3, L = 4, B = 5.
+3. **Set up each servo drive on its keypad.** Give them station numbers 1 = front, blue (F); 2 = left, red (R); 3 = back, green (B); 4 = right, orange (L); 5 = bottom, yellow (U). Or use `setid <1-5>` in `servo_90_test`, with one drive connected at a time.
 4. **First power-up:** connect **one** servo only, with the professor nearby. Type `drives`, then `speed 100`, then `U`. If it turns the wrong way, flip that face's direction in the code.
 5. **Add the other servos** one at a time.
 6. **Connect the smart cube** and test live copying.

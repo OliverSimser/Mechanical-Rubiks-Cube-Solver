@@ -16,15 +16,18 @@ H  = S / 2;
 a  = S / 6;    // outer layer cut
 b  = 14;       // cap layer cut
 c  = 9;        // foot layer cut
-R0 = 20;       // core radius
-R1 = 32;       // feet / caps boundary
-R2 = 40;       // caps / outer boundary
+// The core is as big as the screws allow: along each axis the M3 x 20, spring and magnets fill everything from the core to the cap.
+// The feet and caps are 6.5 mm thick each (they were 12 and 8 with a 20 mm core); how far they hook under each other (b - c) is unchanged.
+R0 = 29;       // core radius
+R1 = 35.5;     // feet / caps boundary
+R2 = 42;       // caps / outer boundary
 g  = 0.35;     // clearance between pieces (raise to 0.4–0.5 if it turns too tight)
 centre_lift = 1.0;   // centres float above the core so spring tension goes through the edges
 
 // ---------- core / electronics ----------
 core_wall    = 2.4;
 boss_r       = 3.6;   // screw boss inside the core
+boss_z       = 20.5;  // the bosses start this far from the middle of the cube; an M3 x 20 never sticks out of them
 insert_d     = 4.0;   // hole for M3 heat-set insert (check your insert's datasheet)
 insert_depth = 6.5;
 sensor_r     = 5.8;   // Hall sensors: distance from the axis (same as magnet_r)
@@ -45,7 +48,7 @@ magnet_h   = 2.2;     // magnet thickness + 0.2 so the magnet sits flush with th
 magnet_r   = 5.8;     // keeps a 0.9 mm wall to the side of the centre's foot and 2 mm to the screw hole
 screw_d    = 3.4;     // M3 clearance
 bore_d     = 8;       // spring + screw head
-bore_floor = 30.5;    // spring seat: with M3 x 25 the spring works between 7 and 10.8 mm long
+bore_floor = 33;      // spring seat: with M3 x 20 the spring works between 7 and 10.5 mm long
 cap_d      = 14;
 cap_h      = 2.5;
 cap_ledge  = 1.0;     // flat ring the cap rests on; below it the hole narrows at 45 deg, so it prints without supports
@@ -157,7 +160,7 @@ module core_full(axes = axes) {
             sphere(r_out);
             union() {
                 shell(r_in, r_out);
-                for (r = axes) rotate(r) translate([0,0,12]) {
+                for (r = axes) rotate(r) translate([0,0,boss_z]) {
                     cylinder(r = boss_r, h = R0);
                     cylinder(r1 = boss_r + 0.2, r2 = boss_r + 8.2, h = 8);   // solid cone round the boss: walls for the sensor holders
                 }
@@ -165,8 +168,7 @@ module core_full(axes = axes) {
         }
         for (r = axes) rotate(r) {
             translate([0,0,r_out - insert_depth]) cylinder(d = insert_d, h = 10);   // heat-set insert
-            translate([0,0,12.5]) cylinder(d = screw_d, h = R0);                    // room for the screw tip below the insert
-            translate([0,0,8]) cylinder(d = 1.6, h = R0);                          // wire to insert (charging contact)
+            translate([0,0,boss_z - 1]) cylinder(d = screw_d, h = R0);              // room for the screw tip below the insert, open to the inside
             // 2 Hall sensor pockets, each 22.5 deg from a magnet at rest, sensor_skin of wall left towards the centre.
             // Legs point away from the screw and bend down through the relief.
             for (s = sensor_angles) rotate([0,0,s]) {
@@ -220,7 +222,10 @@ module test_base() {
         intersection() { core_full([axes[0]]); above(0); }
         base_wiring();
     }
-    translate([0, 0, -base_drop]) cylinder(r = boss_r, h = base_drop + 12.01);   // pillar under the screw boss: no supports needed
+    difference() {   // pillar under the screw boss
+        translate([0, 0, -base_drop]) cylinder(r = boss_r, h = base_drop + boss_z + 0.01);
+        translate([0, 0, boss_z - 1]) cylinder(d = screw_d, h = 5);
+    }
 }
 module test_base_print() { translate([0, 0, base_drop]) test_base(); }
 

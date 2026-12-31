@@ -523,6 +523,37 @@ module outlet_frame() {   // sits on the lid round the outlet's rim; leans in ov
     }
 }
 BIGZ = 200;
+
+// ---------- holder for the 4 five-way lever nuts that feed the drives, on the wood beside the last drive ----------
+// Local frame: x along the lever nuts, z = 0 on the wood. Two side by side, two deep, standing up with the wires out of the top.
+wago = [30, 8.4, 18.6];                         // WAGO 221-415 data sheet: width, thickness, depth (wire side to back)
+wg_fit = [0.6, 0.5];                            // clearance: width, thickness
+wg_wall = 2;  wg_mid = 1.6;  wg_base = 3;  wg_wall_h = 12;   // walls end low enough for the short link wires to cross over
+wg_tab = 12;  wg_lip = 1.2;                     // snap tab in the middle of each outer wall: width, how far its lip reaches in
+wg_foot = 14;  wg_foot_t = 4;
+wg_p = [wago[0] + wg_fit[0], wago[1] + wg_fit[1]];
+wg_x = wg_p[0] + 1.5 * wg_wall;  wg_y = wg_p[1] + wg_mid / 2 + wg_wall;    // half the size of the block
+wg_pos = [drive_x0 + 4 * pitch + 20 + 6 + wg_y, drive_y0 + drive_d - 52];  // beside the last drive, near its terminal end, turned 90 deg
+module lever_holder() {
+  difference() {
+    union() {
+      translate([-wg_x, -wg_y, 0]) cube([2 * wg_x, 2 * wg_y, wg_base + wg_wall_h]);
+      for (s = [0, 1]) mirror([s, 0, 0]) hull() {
+        translate([wg_x - 1, -wg_y, 0]) cube([1, 2 * wg_y, wg_foot_t]);
+        translate([wg_x + wg_foot - 7, 0, 0]) cylinder(d = 14, h = wg_foot_t);
+      }
+    }
+    for (sx = [0, 1], sy = [0, 1]) mirror([sx, 0, 0]) mirror([0, sy, 0]) {
+      translate([wg_wall / 2, wg_mid / 2, wg_base]) cube([wg_p[0], wg_p[1], 50]);
+      translate([wg_wall / 2 + wg_p[0] / 2 - wg_tab / 2 - 1, wg_y - wg_wall - 0.01, wg_base]) cube([wg_tab + 2, wg_wall + 1, 50]);   // gap for the snap tab
+    }
+    for (s = [-1, 1]) translate([s * (wg_x + wg_foot - 7), 0, -1]) cylinder(d = m5, h = 9);    // #10 wood screw
+  }
+  top = wg_base + wago[2] - 0.2;                // the lip's slope starts here and presses on the lever nut's edge
+  for (sx = [0, 1], sy = [0, 1]) mirror([sx, 0, 0]) mirror([0, sy, 0])
+    translate([wg_wall / 2 + wg_p[0] / 2 - wg_tab / 2, wg_y - wg_wall, 0]) rotate([90, 0, 90]) linear_extrude(wg_tab)
+      polygon([[0, wg_base - 0.01], [wg_wall, wg_base - 0.01], [wg_wall, top + 3], [0.4, top + 3], [-wg_lip, top + wg_lip + 0.2], [-wg_lip, top + wg_lip], [0, top]]);
+}
 module v_transformer() translate([0, 0, pw_floor]) color("Peru") rotate_extrude($fn = 96)
     translate([tr_od / 2 - tr_ring, 0]) offset(r = 8) offset(delta = -8) square([tr_ring, 50]);   // 50 high: estimated
 
@@ -580,6 +611,8 @@ else if (part == "power_box") power_box();
 else if (part == "power_lid") translate([0, 0, pw_z + pw_lid]) rotate([180, 0, 0]) power_lid();           // top face down
 else if (part == "power_door") translate([0, 0, -door_y]) rotate([90, 0, 0]) power_door();
 else if (part == "outlet_frame") translate([0, 0, -pw_z - pw_lid]) outlet_frame();
+else if (part == "lever_holder") lever_holder();
+else if (part == "v_lever_holder") lever_holder();
 else if (part == "v_outlet_frame") outlet_frame();
 else if (part == "v_power_box") power_box();
 else if (part == "v_power_lid") power_lid();
@@ -618,6 +651,6 @@ else if (part == "info") echo(str("{",
   ",\"drive_d\":", drive_d, ",\"drive_h\":", drive_h, ",\"room\":", room, ",\"con_turn\":", con_turn, ",\"tb6600\":", tb6600, ",\"bboard\":", bboard,
   ",\"console_xy\":", console_xy, ",\"con_w\":", con_w, ",\"con_run\":", con_run, ",\"con_top\":", con_top, ",\"con_h0\":", con_h0,
   ",\"tr_r\":", tr_r, ",\"tr_wall\":", tr_wall, ",\"tr_od\":", tr_od, ",\"tr_ring\":", tr_ring, ",\"pw_floor\":", pw_floor, ",\"pw_x\":", [pw_x0, pw_x1], ",\"pw_y\":", pw_y, ",\"pw_y0\":", pw_y0,
-  ",\"sw_x\":", sw_x, ",\"brk_x\":", brk_x, ",\"out_y\":", out_y, ",\"out_hole\":", out_hole, ",\"out_face\":", out_face, ",\"out_ft\":", out_ft, ",\"out_scr\":", out_scr, ",\"door_w\":", door_w, ",\"door_z\":", door_z, ",\"pw_t\":", pw_t, ",\"pw_z\":", pw_z, ",\"pw_lid\":", pw_lid, ",\"pw_mid\":", pw_mid, ",\"tb_nut\":", tb_nut, ",\"joy_hole_d\":", joy_hole_d, ",\"joy_holes\":", joy_holes, ",\"sw_y\":", sw_y, ",\"sw_hole\":", sw_hole, ",\"brk_y\":", brk_y, ",\"brk_d\":", brk_d,
+  ",\"sw_x\":", sw_x, ",\"brk_x\":", brk_x, ",\"out_y\":", out_y, ",\"out_hole\":", out_hole, ",\"out_face\":", out_face, ",\"out_ft\":", out_ft, ",\"out_scr\":", out_scr, ",\"door_w\":", door_w, ",\"door_z\":", door_z, ",\"pw_t\":", pw_t, ",\"pw_z\":", pw_z, ",\"pw_lid\":", pw_lid, ",\"pw_mid\":", pw_mid, ",\"wg_pos\":", wg_pos, ",\"wg_x\":", wg_x, ",\"wg_y\":", wg_y, ",\"wg_foot\":", wg_foot, ",\"wg_base\":", wg_base, ",\"wg_p\":", wg_p, ",\"wg_wall\":", wg_wall, ",\"wg_mid\":", wg_mid, ",\"wago\":", wago, ",\"tb_nut\":", tb_nut, ",\"joy_hole_d\":", joy_hole_d, ",\"joy_holes\":", joy_holes, ",\"sw_y\":", sw_y, ",\"sw_hole\":", sw_hole, ",\"brk_y\":", brk_y, ",\"brk_d\":", brk_d,
   ",\"plug_z\":", plug_z, ",\"plug_flange\":", plug_flange, ",\"plug_in\":", plug_in, ",\"plug_gap\":", plug_gap,
   ",\"con_tilt\":", con_tilt, ",\"lcd_v\":", lcd_v, ",\"lcd_u\":", lcd_u, ",\"joy_u\":", joy_u, ",\"con_gap\":", con_gap, ",\"tb_gap\":", tb_gap, ",\"tb_y\":", tb_y, ",\"tb_len\":", tb_len, ",\"tb_slots\":", tb_slots, ",\"con_t\":", con_t, ",\"con_pillar\":", con_pillar, ",\"con_win\":", con_win, ",\"joy_standoff\":", joy_standoff, ",\"joy_v\":", joy_v, "}"));

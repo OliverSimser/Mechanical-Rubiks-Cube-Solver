@@ -5,17 +5,17 @@ import numpy as np
 
 # ---- same values as smart_cube.scad ----
 S = 100; H = S / 2; a = S / 6; b = 14; c = 9
-R0, R1, R2 = 20, 32, 40
+R0, R1, R2 = 29, 35.5, 42
 g = 0.35; centre_lift = 1.0
 core_wall = 2.4; boss_r = 3.6; insert_d = 4.0; insert_depth = 6.5
 sensor_r = 5.8; sensor_w = 3.2; sensor_l = 4.4; sensor_skin = 1.65; leg_relief = 1.3; leg_slot = 3.5; leg_drop = 0.6; sensor_angles = [-22.5, 112.5]
-sensor_grip = 3.98; sensor_depth = 1.6; magnet_grip = 3.9; boss_z = 12.0         # push-fit ribs / pads; the holder cone round each boss starts at boss_z
+sensor_grip = 3.98; sensor_depth = 1.6; magnet_grip = 3.9; boss_z = 20.5         # push-fit ribs / pads; the holder cone round each boss starts at boss_z
 magnet_d = 4.4; magnet_h = 2.2; magnet_r = 5.8
-screw_d = 3.4; bore_d = 8; bore_floor = 30.5; cap_d = 14; cap_h = 2.5; cap_ledge = 1.0; seat_skin = 0.4
+screw_d = 3.4; bore_d = 8; bore_floor = 33; cap_d = 14; cap_h = 2.5; cap_ledge = 1.0; seat_skin = 0.4
 round_sphere = 0.92 * H * math.sqrt(3); round_cyl = 0.97 * H * math.sqrt(2)
 
 # ---- bought parts ----
-SCREW_LEN = 25; SCREW_HEAD_H = 3.0; SCREW_HEAD_D = 5.5; WASHER_T = 0.5; WASHER_D = 7.0
+SCREW_LEN = 20; SCREW_HEAD_H = 3.0; SCREW_HEAD_D = 5.5; WASHER_T = 0.5; WASHER_D = 7.0
 INSERT_LEN = 5.7; INSERT_OD = 4.6
 SPRING_FREE = (10, 12); SPRING_OD = (6, 7)
 MAGNET = (4.0, 2.0)
@@ -100,6 +100,22 @@ for ang in (10, 22.5, 30, 45, 60, 80):
 check("points hit while turning", float(worst), 0, "max", "pts")
 check("gap between turning layer and the rest (each shell)", g, 0.3)
 
+print("2b. The thinner grooves still hold the pieces")
+check("feet thickness (edges under centres, corners under edges)", R1 - R0 - g, 5)
+check("cap thickness", R2 - R1 - g, 5)
+check("feet hook under the caps by", b - c - g, 4)
+def moved(t, d, away=2.0):                       # how many sample points a piece hits when pulled straight out by `away`
+    q = pts[piece(pts - away * np.array(d) / np.linalg.norm(d), t)]
+    hit = np.zeros(len(q), bool)
+    for o in PIECES:
+        if o != t: hit |= piece(q, o)
+    return hit.sum()
+check("edge pulled out 2 mm runs into its neighbours", float(moved((1, 1, 0), (1, 1, 0))), 200, unit="pts")
+check("corner pulled out 2 mm runs into its neighbours", float(moved((1, 1, 1), (1, 1, 1))), 200, unit="pts")
+def bend(t_mm, pull=40.0, arm=b - c, wide=2 * (c - g / 2)):   # a foot as a short beam, pulled at its tip
+    return 6 * pull * arm / (wide * t_mm ** 2)
+check("bending stress in a foot at a 40 N pull (weak direction of a print holds ~15)", bend(R1 - R0 - g), 5, "max", "MPa")
+
 print("3. Magnets in the centre (4 x 2 mm)")
 check("magnet pocket clears the magnet between the ribs", magnet_d - MAGNET[0], 0.2)
 check("ribs squeeze the magnet (total)", MAGNET[0] - magnet_grip, 0.05)
@@ -134,7 +150,7 @@ sensor_gap = magnet_face - (zo - sensor_skin)
 check("sensor face to magnet (core wall + air gap)", sensor_gap, 1.5)
 check("sensor face to magnet, upper limit for >= 20 mT", sensor_gap, 3.5, "max")
 
-print("5. Screw, spring, washer and heat-set insert (M3 x 25)")
+print("5. Screw, spring, washer and heat-set insert (M3 x 20)")
 insert_top = r_out
 insert_bottom = insert_top - INSERT_LEN
 check("insert hole depth vs insert length", insert_depth - INSERT_LEN, 0.5)
@@ -147,14 +163,16 @@ for L in (7.0, 10.5):                                          # spring working 
     tip = head_under - SCREW_LEN
     print(f"   spring compressed to {L} mm (free {SPRING_FREE[0]}-{SPRING_FREE[1]} mm):")
     check("   thread engaged in insert (6 threads = 3 mm)", min(insert_top, head_under) - max(tip, insert_bottom), 3.0)
-    check("   screw tip above end of its hole (z=12.5)", tip - 12.5, 0.3)
+    check("   screw tip stays inside its boss", tip - boss_z, 0)
     check("   head top below the centre cap", cap_bottom - (head_under + SCREW_HEAD_H), 0.3)
 cone_d = cap_d + 0.3 - 2 * cap_ledge
 check("ledge the cap rests on", (cap_d - cone_d) / 2, 0.8)
 check("45 deg cone under the cap ends above the squeezed spring", cap_bottom - (cone_d - bore_d) / 2 - (bore_floor + 10.8), 0.5)
+check("centre: plastic under the spring seat", bore_floor - (R0 + g / 2 + centre_lift), 2.5)
+check("centre: plastic between a magnet and the spring bore", bore_floor - math.sqrt((R0 + g / 2 + centre_lift) ** 2 - magnet_r ** 2) - magnet_h, 0.8)
 check("skin at the spring seat: thin enough to push the screw through", seat_skin, 0.6, "max")
 
-print("6. Electronics in the hollow core (r = %.1f mm, screw bosses from 12 mm)" % r_in)
+print("6. Electronics in the hollow core (r = %.1f mm, screw bosses from %.1f mm)" % (r_in, boss_z))
 def box_fits(dx, dy, z0, z1):
     rmax = math.sqrt((dx / 2) ** 2 + (dy / 2) ** 2 + max(z0 * z0, z1 * z1))
     return rmax, max(dx, dy) / 2
@@ -162,7 +180,7 @@ stack = [("LiPo 402020", LIPO, -7.0), ("ESP32-S3 Super Mini", BOARD, -2.0), ("TP
 for name, (dx, dy, dz), z0 in stack:
     rmax, half = box_fits(dx, dy, z0, z0 + dz)
     check(f"{name}: furthest corner inside the hollow", r_in - rmax, 1.0)
-    check(f"{name}: clear of the side screw bosses (start 12 mm)", 12 - half, 0.5)
-check("top of stack clear of the top boss", 12 - (stack[-1][2] + stack[-1][1][2]), 3.0)
+    check(f"{name}: clear of the side screw bosses", boss_z - half, 0.5)
+check("top of stack clear of the top boss", boss_z - (stack[-1][2] + stack[-1][1][2]), 3.0)
 
 print("\nALL CHECKS PASSED" if ok_all else "\nSOME CHECKS FAILED")

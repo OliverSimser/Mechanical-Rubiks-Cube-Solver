@@ -2,8 +2,11 @@
 <title>MRCS 2.0 power wiring</title><rect width="1700" height="1275" fill="#fff"/>
 <text x="30" y="40" font-size="32" fill="#222" text-anchor="start" font-weight="700">MRCS 2.0 power wiring</text>
 <text x="30" y="66" font-size="17" fill="#555" text-anchor="start" font-weight="400">Wall 120 V → transformer → 240 V for the 5 servo drives. The 12 V board and the 5 V charger stay on 120 V.</text>
-<path d="M25 588H1355V890H1675V1150H25Z" fill="#fdf1f0" stroke="#c43c35" stroke-width="2.5" stroke-dasharray="10 7" stroke-linejoin="round"/>
+<path d="M25 775H1355V890H1675V1150H25Z" fill="#fdf1f0" stroke="#c43c35" stroke-width="2.5" stroke-dasharray="10 7" stroke-linejoin="round"/>
 <text x="1660" y="1138" font-size="15" fill="#c43c35" text-anchor="end" font-weight="700">POWER BOX (closed lid)</text>
+<rect x="373" y="640" width="859" height="96" rx="8" fill="#fff4e6" stroke="#e8590c" stroke-width="2" />
+<text x="1244" y="684" font-size="15" fill="#c2410c" text-anchor="start" font-weight="700">lever-nut holder,</text>
+<text x="1244" y="703" font-size="15" fill="#c2410c" text-anchor="start" font-weight="700">beside drive 5</text>
 <rect x="230" y="110" width="185" height="212" rx="8" fill="#39424d" stroke="none" stroke-width="2" />
 <rect x="244" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
 <text x="322" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>

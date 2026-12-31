@@ -114,6 +114,8 @@ boxes = {
     "breadboard": turned((bb[0], bb[0] + bb[2], bb[1], bb[1] + bb[3])),
     "control console": turned((J["console_xy"][0], J["console_xy"][0] + J["con_w"], J["console_xy"][1], J["console_xy"][1] + J["con_run"])),
 }
+wx, wy = J["wg_pos"]                                          # lever nut holder, turned 90 degrees
+boxes["lever nut holder"] = (wx - J["wg_y"], wx + J["wg_y"], wy - J["wg_x"] - J["wg_foot"], wy + J["wg_x"] + J["wg_foot"])
 def gap2d(a, b):
     dx = max(b[0] - a[1], a[0] - b[1]); dy = max(b[2] - a[3], a[2] - b[3])
     return max(dx, dy)
@@ -243,7 +245,7 @@ for fl in (1.0, 2.5):                                        # the TB6600 flange
 
 print("5. Fits the printers (Ender-3 V3 220 x 220 x 250, Bambu 256 x 256 x 256)")
 for name in ("fit_test", "cube_fit_test", "top_fit_test", "servo_drive", "cube_attachment", "servo_bracket", "servo_bracket_top", "bracket_stop", "lock_wedge", "motor_cradle", "base_ring",
-             "top_bridge", "control_console", "power_box", "power_lid", "power_door", "outlet_frame"):
+             "top_bridge", "control_console", "power_box", "power_lid", "power_door", "outlet_frame", "lever_holder"):
     v = load_stl(os.path.join(D, "print", name + ".stl"))
     size = v.max(0) - v.min(0)
     ok = size[0] <= 220 and size[1] <= 220 and size[2] <= 250 and abs(v[:, 2].min()) < 0.01

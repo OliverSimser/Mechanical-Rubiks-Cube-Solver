@@ -48,6 +48,7 @@ $("panel").innerHTML = `<details open>
     <tr><td><a href="${P}print/power_lid.stl">power_lid.stl</a> (breaker + switch)</td><td>1</td></tr>
     <tr><td><a href="${P}print/power_door.stl">power_door.stl</a> (removable wall under the plug)</td><td>1</td></tr>
     <tr><td><a href="${P}print/outlet_frame.stl">outlet_frame.stl</a> (holds the outlet in the lid)</td><td>1</td></tr>
+    <tr><td><a href="${P}print/lever_holder.stl">lever_holder.stl</a> (4 lever nuts, beside the last drive)</td><td>1</td></tr>
   </table>
   <details><summary><b>Notes</b>: power, printing, hardware</summary><div id="notes"></div></details>
   <details><summary>Measurements used</summary><table id="dims"></table></details>
@@ -67,9 +68,9 @@ $("notes").innerHTML = `
 <li><b>Power box:</b> drop the transformer in, slide the plug's flange down its groove, put the switch and breaker in the lid, then screw the lid on
   with 4 × M5 × 25 (they cut their own thread). Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
   The wall under the plug comes off with 2 × M4 × 16 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
-<li><b>Splitting:</b> inside the power box, no separate electrical box. 240 V and 0 V each go to all 5 drives. Ground goes from the plug to one drive's ground screw, then from drive to drive.
+<li><b>Splitting:</b> 4 lever nuts in the lever_holder, screwed (2 × #10 × ¾") or glued to the wood beside the last drive. 240 V and 0 V each go to all 5 drives. Ground goes from the plug to one drive's ground screw, then from drive to drive.
   Lever nuts: 2 linked for red 1 (white wires to the drives; red 2 is not used, cap its end because it is live), 2 linked for neutral, and a 3-way for blue 2 (12 V board, outlet).
-  See <a href="wiring/power_wiring.svg">the wiring diagram</a>. First measure that the two blues match each other. The 13 wires (11 to the drives, 2 to the 12 V board) leave through the slot at the back</li>
+  See <a href="wiring/power_wiring.svg">the wiring diagram</a>. First measure that the two blues match each other. Only the feeds leave the power box through the slot at the back: 240 V, neutral, ground, and the wires for the 12 V board and the outlet's neutral</li>
 <li><b>Fuses / NTC dropped:</b> fine. The converter's breaker protects the cord and the 14 AWG wires, and each drive soft-starts its own
   capacitor. Keep the ground and the closed box.</li>
 <li>The thin red/green spool wire is for signals only, never 240 V.</li>
@@ -121,7 +122,7 @@ $("notes").innerHTML = `
 <tr><td>base_ring ×1</td><td>PETG</td><td>4 walls, 40%; flat</td></tr>
 <tr><td>top_bridge ×1</td><td>PETG or PLA</td><td>4 walls, 40%; top face down, no supports</td></tr>
 <tr><td>control_console ×1</td><td>PLA or PETG</td><td>3 walls, 20%; panel face down, no supports</td></tr>
-<tr><td>power_box ×1, power_lid ×1, power_door ×1, outlet_frame ×1</td><td>PETG, not PLA (the transformer gets warm)</td><td>4 walls, 25%; box floor down, lid top face down, door flat, no supports</td></tr>
+<tr><td>power_box ×1, power_lid ×1, power_door ×1, outlet_frame ×1, lever_holder ×1</td><td>PETG, not PLA (the transformer gets warm)</td><td>4 walls, 25%; box floor down, lid top face down, door flat, no supports</td></tr>
 </table>
 <h4>Hardware</h4>
 <ul>
@@ -209,7 +210,7 @@ function wire(points, color, r = 1.5) {
 
 // ---------- build ----------
 const NAMES = ["v_servo", "v_nema", "v_drive", "v_attachment", "v_bracket", "v_bracket_top", "v_cradle", "v_ring", "v_bridge",
-  "v_console", "v_power_box", "v_power_lid", "v_power_door", "v_outlet_frame", "v_transformer"];
+  "v_console", "v_power_box", "v_power_lid", "v_power_door", "v_outlet_frame", "v_lever_holder", "v_transformer"];
 Promise.all([fetch(`${P}machine.json`, { cache: "no-store" }).then(r => r.json()), ...NAMES.map(stl)])
   .then(([J, ...geos]) => build(J, Object.fromEntries(NAMES.map((n, i) => [n.slice(2), geos[i]]))))
   .catch(e => { msg.style.display = "block"; msg.textContent = "Could not load the machine files: " + e; });
@@ -367,6 +368,23 @@ function build(J, S) {
   box([14, 14, 20], psu[0] + 8, psu[1] - 20, J.base_t + 6, mat(0x14532d));
   label("12 V board: live 120 V, needs a cover", [psu[0], psu[1], 44]);
 
+  const wg = new THREE.Group();                                        // lever nuts beside the last drive: white (hot) on the outside, black (neutral) towards the drive
+  wg.position.set(J.wg_pos[0], J.wg_pos[1], 0);
+  wg.rotation.z = -Math.PI / 2;
+  G.elec.add(wg);
+  wg.add(new THREE.Mesh(S.lever_holder, M.printed));
+  const nut = (sx, sy) => [sx * (J.wg_wall + J.wg_p[0]) / 2, sy * (J.wg_mid + J.wg_p[1]) / 2];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const [x, y] = nut(sx, sy);
+    box([J.wago[0], J.wago[1], J.wago[2]], x, y, J.wg_base, mat(0xdde3e8), wg);
+    box([J.wago[0] - 2, 0.6, 9], x, y + J.wago[1] / 2, J.wg_base + 8, mat(0xff8c1a), wg);
+  }
+  const port = (hot, i, k) => {                                        // where wire k (0-4) goes into lever nut i (0 = nearer the power box)
+    const [x, y] = nut(i ? -1 : 1, hot ? 1 : -1), a = x + (2 - k) * 5.7;
+    return [J.wg_pos[0] + y, J.wg_pos[1] - a, J.wg_base + J.wago[2]];
+  };
+  label("lever_holder: 4 lever nuts, 240 V to the drives", [J.wg_pos[0], J.wg_pos[1] - 30, 34]);
+
   const drives = [];
   "FRBLU".split("").forEach((f, k) => {   // side by side, screwed to the board, front panel (display, terminals) up, network sockets to the front
     const cx = J.drive_x0 + k * J.pitch, y0 = J.drive_y0, z = J.drive_h;
@@ -416,13 +434,19 @@ function build(J, S) {
   const RED = 0xe03131, GREEN = 0x2fb344;
   wire([plugAt, [plugAt[0] + 30, plugAt[1], plugAt[2]], [px1 - 10, plugAt[1] - 20, 14], [px1 + 60, plugAt[1] - 20, -40]], 0x111111, 3);   // plug -> wall
   const dBack = J.drive_y0 + J.drive_d, dRight = J.drive_x0 + 4 * J.pitch + 20;
-  for (const d of drives) for (const [n, end, colour] of [[0, d.l1, 0xffffff], [1, d.l2, 0x111111]]) {   // split inside the power box, 2 wires to each drive
-    const o = d.k * 3 + n - 7;
-    wire([[outAt[0] + o * 2, outAt[1] - 8, outAt[2]], [outAt[0] + o * 2 + 10, outAt[1] + 16, 12], [dRight + 10 + n * 3, J.drive_y0 + 10, 14 + d.k * 4],
-      [dRight + 10 + n * 3, dBack - 12, J.drive_h - 10 + d.k * 3], [dRight - 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], [end[0] + 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], end], colour, 1.3);
+  for (const [hot, colour] of [[1, 0xe03131], [0, 0x111111]]) {          // one 240 V wire and one neutral from the power box, then split in the lever nuts
+    const p = port(hot, 0, 0), o = hot * 4;
+    wire([[outAt[0] + o, outAt[1] - 8, outAt[2]], [outAt[0] + o + 10, outAt[1] + 16, 12], [p[0] + 4, J.drive_y0 + 10, 14], [p[0], p[1] - 14, 34], p], colour, 1.6);
+    const a = port(hot, 0, 4), b = port(hot, 1, 0);
+    wire([a, [a[0], (a[1] + b[1]) / 2, a[2] + 7], b], hot ? 0xffffff : 0x111111, 1.3);
+  }
+  for (const d of drives) for (const [n, end, colour] of [[0, d.l1, 0xffffff], [1, d.l2, 0x111111]]) {   // lever nuts -> each drive
+    const p = d.k < 3 ? port(!n, 0, 1 + d.k) : port(!n, 1, d.k - 2);
+    wire([p, [p[0], p[1], p[2] + 22], [dRight + 8 + n * 3, dBack - 12, J.drive_h - 10 + d.k * 3], [dRight - 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2],
+      [end[0] + 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], end], colour, 1.3);
   }
   const gnds = drives.map(d => d.gnd).reverse();                       // ground: power box -> nearest drive's ground screw -> next drive ...
-  wire([[outAt[0] + 18, outAt[1] - 8, outAt[2]], [outAt[0] + 28, outAt[1] + 16, 12], [dRight + 18, J.drive_y0 + 10, 12], [dRight + 18, dBack - 6, 40], [dRight + 4, dBack + 9, 50], gnds[0]], GREEN, 1.3);
+  wire([[outAt[0] + 18, outAt[1] - 8, outAt[2]], [outAt[0] + 28, outAt[1] + 16, 12], [dRight + 40, J.drive_y0 + 10, 12], [dRight + 40, dBack - 14, 14], [dRight + 4, dBack + 9, 50], gnds[0]], GREEN, 1.3);
   gnds.slice(1).forEach((b, k) => wire([gnds[k], [(gnds[k][0] + b[0]) / 2, b[1] + 3, 51], b], GREEN, 1.3));
   for (const [o, colour] of [[0, 0x111111], [3, RED]])                 // 120 V from the power box to the 12 V board
     wire([[outAt[0] - 14, outAt[1] - 8, 18], [outAt[0] - 24, outAt[1] + 18, 12], [160 + o, 54, 13], [90, 52 + o, 13], [71 + o, 62, 12], [66, 74 + o, 12], [psu[0] + 4 - o * 3, psu[1] - 30, 16]], colour, 1.4);

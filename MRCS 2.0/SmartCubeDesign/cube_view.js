@@ -17,7 +17,7 @@ document.getElementById("panel").innerHTML = `<details open>
   <div style="margin-left:20px">
     <span style="color:#33ff55">&#9632;</span> U: Hall sensors A, B (in the core, never turn)<br>
     <span style="color:#ff4040">&#9679;</span> N / <span style="color:#4080ff">&#9679;</span> S magnets (in the U centre, turn with U)<br>
-    <span style="color:#ffd400">&#9645;</span> D: heat-set insert (stays in core), M3&times;25 screw,<br>
+    <span style="color:#ffd400">&#9645;</span> D: heat-set insert (stays in core), M3&times;20 screw,<br>
     &nbsp;&nbsp;&nbsp;washer, spring, cap (come out with the centre)
   </div>
   <table>
@@ -100,9 +100,9 @@ function place(geom, color, group, src, dst, opacity = 1) {
 }
 
 // ---------- markers (numbers match smart_cube.scad / check_geometry.py) ----------
-const R0 = 20, G = 0.35, LIFT = 1, MAG_R = 5.8, SENSOR_R = 5.8, R_OUT = R0 - G / 2;
+const R0 = 29, G = 0.35, LIFT = 1, MAG_R = 5.8, SENSOR_R = 5.8, R_OUT = R0 - G / 2;
 const Z_MAG = Math.sqrt((R0 + G / 2 + LIFT) ** 2 - MAG_R ** 2) + 1.2;        // middle of the 2 mm magnet in its pocket
-const Z_SENSOR = Math.sqrt(R_OUT ** 2 - SENSOR_R ** 2) - 1 - 0.76;           // sensor body under the 1 mm core wall
+const Z_SENSOR = Math.sqrt(R_OUT ** 2 - SENSOR_R ** 2) - 1.65 - 0.76;        // sensor body under the 1.65 mm core wall
 const markers = new THREE.Group();
 scene.add(markers);
 
@@ -165,7 +165,7 @@ const magnetGeom = new THREE.CylinderGeometry(2, 2, 2, 24).rotateX(Math.PI / 2);
 [0, 90, 180, 270].forEach((ang, k) => uMagnets.add(spot(magnetGeom, k % 2 ? 0x4080ff : 0xff4040, ang, MAG_R, Z_MAG)));
 
 // D hardware, drawn on +Z then carried to -Z by the D centre's transform; spring shown mid-adjustment (8.75 mm)
-const BORE_FLOOR = 30.5, WASHER_T = 0.5, SPRING_L = 8.75, SCREW_LEN = 25, HEAD_H = 3;
+const BORE_FLOOR = 33, WASHER_T = 0.5, SPRING_L = 8.75, SCREW_LEN = 20, HEAD_H = 3;
 const headUnder = BORE_FLOOR + SPRING_L + WASHER_T, tip = headUnder - SCREW_LEN;
 dInsert.add(lines(cylinderOutline(2.3, R_OUT - 5.7, R_OUT, 12)));               // M3 heat-set insert, 4.6 x 5.7 mm
 dHardware.add(lines([

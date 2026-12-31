@@ -48,6 +48,8 @@ bore_d     = 8;       // spring + screw head
 bore_floor = 30.5;    // spring seat: with M3 x 25 the spring works between 7 and 10.8 mm long
 cap_d      = 14;
 cap_h      = 2.5;
+cap_ledge  = 1.0;     // flat ring the cap rests on; below it the hole narrows at 45 deg, so it prints without supports
+seat_skin  = 0.4;     // thin skin that closes the screw hole at the spring seat so the seat prints flat; push the screw through it once
 
 tile_th = 1.2;
 
@@ -128,8 +130,10 @@ module centre() {   // built on +Z
     zb = sqrt(pow(R0 + g/2 + centre_lift, 2) - magnet_r * magnet_r);   // underside of the plug at the magnets
     difference() {
         piece_raw([0,0,1]);
-        cylinder(d = screw_d, h = BIG);
+        cylinder(d = screw_d, h = bore_floor - seat_skin);
         translate([0,0,bore_floor]) cylinder(d = bore_d, h = BIG);
+        cone_d = cap_d + 0.3 - 2 * cap_ledge;
+        translate([0,0,H - cap_h - (cone_d - bore_d)/2]) cylinder(d1 = bore_d, d2 = cone_d, h = (cone_d - bore_d)/2 + 0.01);
         translate([0,0,H - cap_h]) cylinder(d = cap_d + 0.3, h = 10);
         // 4 magnet pockets, open towards the core. Insert them N, S, N, S going round.
         for (k = [0:3]) rotate([0,0,90*k]) translate([magnet_r, 0, zb]) magnet_pocket(magnet_grip);

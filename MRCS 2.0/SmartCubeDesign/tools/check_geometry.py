@@ -11,7 +11,7 @@ core_wall = 2.4; boss_r = 3.6; insert_d = 4.0; insert_depth = 6.5
 sensor_r = 5.8; sensor_w = 3.2; sensor_l = 4.4; sensor_skin = 1.65; leg_relief = 1.3; leg_slot = 3.5; leg_drop = 0.6; sensor_angles = [-22.5, 112.5]
 sensor_grip = 3.98; sensor_depth = 1.6; magnet_grip = 3.9; boss_z = 12.0         # push-fit ribs / pads; the holder cone round each boss starts at boss_z
 magnet_d = 4.4; magnet_h = 2.2; magnet_r = 5.8
-screw_d = 3.4; bore_d = 8; bore_floor = 30.5; cap_d = 14; cap_h = 2.5
+screw_d = 3.4; bore_d = 8; bore_floor = 30.5; cap_d = 14; cap_h = 2.5; cap_ledge = 1.0; seat_skin = 0.4
 round_sphere = 0.92 * H * math.sqrt(3); round_cyl = 0.97 * H * math.sqrt(2)
 
 # ---- bought parts ----
@@ -149,6 +149,10 @@ for L in (7.0, 10.5):                                          # spring working 
     check("   thread engaged in insert (6 threads = 3 mm)", min(insert_top, head_under) - max(tip, insert_bottom), 3.0)
     check("   screw tip above end of its hole (z=12.5)", tip - 12.5, 0.3)
     check("   head top below the centre cap", cap_bottom - (head_under + SCREW_HEAD_H), 0.3)
+cone_d = cap_d + 0.3 - 2 * cap_ledge
+check("ledge the cap rests on", (cap_d - cone_d) / 2, 0.8)
+check("45 deg cone under the cap ends above the squeezed spring", cap_bottom - (cone_d - bore_d) / 2 - (bore_floor + 10.8), 0.5)
+check("skin at the spring seat: thin enough to push the screw through", seat_skin, 0.6, "max")
 
 print("6. Electronics in the hollow core (r = %.1f mm, screw bosses from 12 mm)" % r_in)
 def box_fits(dx, dy, z0, z1):

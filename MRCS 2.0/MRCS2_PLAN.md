@@ -42,7 +42,7 @@ A Rubik's cube robot that's much faster and much smarter than MRCS 1.0. It also 
 - **The split:**
   1. Run a **3-wire** cable (two power wires + green ground) out of the power box's cable hole. A 3-prong computer cord with its plug cut off works; the laptop one doesn't, since we want the ground wire.
   2. Join it to the transformer's 240 V wires and the wall plug's ground pin inside the power box.
-  3. Use **lever nuts** (two Wago 221-415 per colour, joined by a short wire) to split each of its wires 5 ways, one to each drive. The box's wall under the plug comes off to reach them. Each drive also gets its **ground** wire.
+  3. Split them with **lever nuts** as drawn in `SmartCubeDesign/wiring/power_wiring.svg`: two linked Wago 221-415 for red 1 (white wires to the 5 drives; red 2 is not used, cap its end), two linked for neutral, and one 3-way for blue 2 (12 V board and outlet). First measure that the two blues match each other. The box's wall under the plug comes off to reach them. **Ground** uses no lever nuts: one wire runs from the plug's ground pin to the first drive's ground screw, then on from drive to drive. The 12 V board and the outlet don't use ground.
 - **Where the wiring goes:** no separate electrical box. The split happens inside the closed power box, and only whole insulated wires come out.
 - **No GFCI outlet.** Servo drives can trip them for no reason.
 - **The old TB6600** (for the NEMA) runs off the **12 V adapter's bare board**, wired to 120 V inside the power box (after the breaker and switch). It carries live 120 V, so it needs a cover. The **5 V USB charger** for the ESP32 plugs into the outlet in the power box's lid.

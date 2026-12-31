@@ -28,7 +28,7 @@ $("panel").innerHTML = `<details open>
   <label><input id="gWires" type="checkbox" checked> Wiring</label>
   <label><input id="gLabels" type="checkbox" checked> Labels</label>
   <div style="margin:4px 0 0 4px; font-size:12px">
-    <span style="color:#e03131">&#9644;</span> 240 V (L1 / L2) &nbsp; <span style="color:#2fb344">&#9644;</span> ground (PE) &nbsp;
+    <span style="color:#fff">&#9644;</span> 240 V hot (L1) &nbsp; <span style="color:#111;background:#ccc">&#9644;</span> neutral (L2) &nbsp; <span style="color:#2fb344">&#9644;</span> ground &nbsp;
     <span style="color:#ff6b6b">&#9644;</span> 12 V &nbsp; <span style="color:#ddd">&#9644;</span> 5 V USB<br>
     <span style="color:#111;background:#ccc">&#9644;</span> servo power &nbsp; <span style="color:#9aa">&#9644;</span> encoder &nbsp;
     <span style="color:#b07cff">&#9644;</span> RS485 &nbsp; <span style="color:#ffd60a">&#9644;</span> step/dir<br>
@@ -62,14 +62,14 @@ $("notes").innerHTML = `
   refilled from the next mains peak 8 ms later. The transformer only sees the average, and a transformer can carry 2–3× its rating
   for seconds anyway. Averaged over a minute it runs under 10%. 1500 VA isn't needed.</li>
 <li><b>It's an autotransformer (not isolated):</b> neither 240 V wire is a "neutral". Treat both as live.</li>
-<li><b>Cord:</b> use a 3-prong desktop PC cord (SJT, 300 V insulation), not the 2-wire laptop cord. The drives need ground (PE).
+<li><b>Cord:</b> use a 3-prong desktop PC cord (SJT, 300 V insulation), not the 2-wire laptop cord. The drives need ground.
   The plug's middle pin must be wired straight through to the drives' ground; check it with a multimeter.</li>
 <li><b>Power box:</b> drop the transformer in, slide the plug's flange down its groove, put the switch and breaker in the lid, then screw the lid on
   with 4 × M5 × 25 (they cut their own thread). Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
   The wall under the plug comes off with 2 × M4 × 16 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
-<li><b>Splitting:</b> inside the power box, no separate electrical box. 240 V, 0 V and ground each go to all 5 drives.
-  Red has 6 wires, ground 7 (5 drives, wall plug, outlet), black 9 (transformer, wall plug's neutral, 5 drives, 12 V board, outlet), switched 120 V has 4
-  (switch, transformer blue, 12 V board, outlet). Wago 221-415 lever nuts take 5 each: 2 + 2 + 3 + 1, linked with short jumpers. Which of the transformer's 2 blue and 2 red wires to use must be measured first. The 17 wires (15 to the drives, 2 to the 12 V board) leave through the slot at the back</li>
+<li><b>Splitting:</b> inside the power box, no separate electrical box. 240 V and 0 V each go to all 5 drives. Ground goes from the plug to one drive's ground screw, then from drive to drive.
+  Lever nuts: 2 linked for red 1 (white wires to the drives; red 2 is not used, cap its end because it is live), 2 linked for neutral, and a 3-way for blue 2 (12 V board, outlet).
+  See <a href="wiring/power_wiring.svg">the wiring diagram</a>. First measure that the two blues match each other. The 13 wires (11 to the drives, 2 to the 12 V board) leave through the slot at the back</li>
 <li><b>Fuses / NTC dropped:</b> fine. The converter's breaker protects the cord and the 14 AWG wires, and each drive soft-starts its own
   capacitor. Keep the ground and the closed box.</li>
 <li>The thin red/green spool wire is for signals only, never 240 V.</li>
@@ -128,7 +128,7 @@ $("notes").innerHTML = `
 <li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out).</li>
 <li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 6 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M4 × 16 for the TB6600's oval slots, 4 × M3 × 6 for the LCD (longer ones poke through the panel), 4 × M3 × 8 for the joystick.</li>
 <li>Felt pads (0.5 mm) between each side servo and its block.</li>
-<li>8 × Wago 221-415, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter (board only), 5 V USB charger.</li>
+<li>4 × Wago 221-415, 1 × Wago 221-413, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter (board only), 5 V USB charger.</li>
 </ul>`;
 
 // ---------- renderer ----------
@@ -374,8 +374,9 @@ function build(J, S) {
     box([16, 10, 5], cx, y0 + 100, z, mat(0xadb5bd));
     box([22, 34, 18], cx, y0 + 145, z, mat(0x111111));
     box([14, 3, 30], cx + 5, y0 - 1, 80, mat(0xadb5bd));
+    box([18, 10, 8], cx - 10, y0 + J.drive_d + 5, 42, mat(0xced4da));   // ground screws, on the end below the terminals
     label(`A6-400RS – ${f}`, [cx, y0 + 10 + k * 26, z + 14]);
-    drives.push({ f, k, cx, l1: [cx - 6, y0 + 160, z + 14], l2: [cx, y0 + 160, z + 14], pe: [cx + 6, y0 + 160, z + 14],
+    drives.push({ f, k, cx, l1: [cx - 6, y0 + 160, z + 14], l2: [cx, y0 + 160, z + 14], gnd: [cx - 10, y0 + J.drive_d + 5, 50],
       mot: [cx, y0 + 134, z + 18], enc: [cx, y0 + 100, z + 6], rs: [cx + 5, y0 - 4, 95] });
   });
 
@@ -410,14 +411,17 @@ function build(J, S) {
   label("Control console: 16×2 LCD + joystick, tilted 20°", uw(onPanel(J.con_w / 2, 105, 14).toArray()));
 
   // ---------- wiring ----------
-  const RED = 0xe03131, RED2 = 0xb02525, GREEN = 0x2fb344;
+  const RED = 0xe03131, GREEN = 0x2fb344;
   wire([plugAt, [plugAt[0] + 30, plugAt[1], plugAt[2]], [px1 - 10, plugAt[1] - 20, 14], [px1 + 60, plugAt[1] - 20, -40]], 0x111111, 3);   // plug -> wall
   const dBack = J.drive_y0 + J.drive_d, dRight = J.drive_x0 + 4 * J.pitch + 20;
-  for (const d of drives) for (const [n, end, colour] of [[0, d.l1, RED], [1, d.l2, RED2], [2, d.pe, GREEN]]) {   // split inside the power box, 3 wires to each drive
+  for (const d of drives) for (const [n, end, colour] of [[0, d.l1, 0xffffff], [1, d.l2, 0x111111]]) {   // split inside the power box, 2 wires to each drive
     const o = d.k * 3 + n - 7;
     wire([[outAt[0] + o * 2, outAt[1] - 8, outAt[2]], [outAt[0] + o * 2 + 10, outAt[1] + 16, 12], [dRight + 10 + n * 3, J.drive_y0 + 10, 14 + d.k * 4],
       [dRight + 10 + n * 3, dBack - 12, J.drive_h - 10 + d.k * 3], [dRight - 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], [end[0] + 8, dBack + 4 + n * 3, J.drive_h + 16 + d.k * 2], end], colour, 1.3);
   }
+  const gnds = drives.map(d => d.gnd).reverse();                       // ground: power box -> nearest drive's ground screw -> next drive ...
+  wire([[outAt[0] + 18, outAt[1] - 8, outAt[2]], [outAt[0] + 28, outAt[1] + 16, 12], [dRight + 18, J.drive_y0 + 10, 12], [dRight + 18, dBack - 6, 40], [dRight + 4, dBack + 9, 50], gnds[0]], GREEN, 1.3);
+  gnds.slice(1).forEach((b, k) => wire([gnds[k], [(gnds[k][0] + b[0]) / 2, b[1] + 3, 51], b], GREEN, 1.3));
   for (const [o, colour] of [[0, 0x111111], [3, RED]])                 // 120 V from the power box to the 12 V board
     wire([[outAt[0] - 14, outAt[1] - 8, 18], [outAt[0] - 24, outAt[1] + 18, 12], [160 + o, 54, 13], [90, 52 + o, 13], [71 + o, 62, 12], [66, 74 + o, 12], [psu[0] + 4 - o * 3, psu[1] - 30, 16]], colour, 1.4);
   wire([[psu[0] - 10, psu[1] + 32, 15], [18, 160, 14], [-50, 160, 16], uw([tx + 2, ty + 74, 14])], 0xff6b6b, 1.6);

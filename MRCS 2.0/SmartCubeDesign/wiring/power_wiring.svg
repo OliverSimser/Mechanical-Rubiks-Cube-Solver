@@ -1,0 +1,282 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1275" font-family="Helvetica, Arial, sans-serif">
+<title>MRCS 2.0 power wiring</title><rect width="1700" height="1275" fill="#fff"/>
+<text x="30" y="40" font-size="32" fill="#222" text-anchor="start" font-weight="700">MRCS 2.0 power wiring</text>
+<text x="30" y="66" font-size="17" fill="#555" text-anchor="start" font-weight="400">Wall 120 V → transformer → 240 V for the 5 servo drives. The 12 V board and the 5 V charger stay on 120 V.</text>
+<path d="M25 588H1355V890H1675V1150H25Z" fill="#fdf1f0" stroke="#c43c35" stroke-width="2.5" stroke-dasharray="10 7" stroke-linejoin="round"/>
+<text x="1660" y="1138" font-size="15" fill="#c43c35" text-anchor="end" font-weight="700">POWER BOX (closed lid)</text>
+<rect x="230" y="110" width="185" height="212" rx="8" fill="#39424d" stroke="none" stroke-width="2" />
+<rect x="244" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
+<text x="322" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
+<text x="322" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 1</text>
+<text x="322" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">bottom motor</text>
+<text x="280" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
+<rect x="267" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<text x="365" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
+<rect x="352" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<rect x="445" y="110" width="185" height="212" rx="8" fill="#39424d" stroke="none" stroke-width="2" />
+<rect x="459" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
+<text x="537" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
+<text x="537" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 2</text>
+<text x="537" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">right motor (R)</text>
+<text x="495" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
+<rect x="482" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<text x="580" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
+<rect x="567" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<rect x="660" y="110" width="185" height="212" rx="8" fill="#39424d" stroke="none" stroke-width="2" />
+<rect x="674" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
+<text x="752" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
+<text x="752" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 3</text>
+<text x="752" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">front motor</text>
+<text x="710" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
+<rect x="697" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<text x="795" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
+<rect x="782" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<rect x="875" y="110" width="185" height="212" rx="8" fill="#39424d" stroke="none" stroke-width="2" />
+<rect x="889" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
+<text x="967" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
+<text x="967" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 4</text>
+<text x="967" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">left motor (L)</text>
+<text x="925" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
+<rect x="912" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<text x="1010" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
+<rect x="997" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<rect x="1090" y="110" width="185" height="212" rx="8" fill="#39424d" stroke="none" stroke-width="2" />
+<rect x="1104" y="136" width="157" height="32" rx="4" fill="#12161b" stroke="none" stroke-width="2" />
+<text x="1182" y="157" font-size="12.5" fill="#8fb4ff" text-anchor="middle" font-weight="700">STEPPERONLINE A6</text>
+<text x="1182" y="204" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">Drive 5</text>
+<text x="1182" y="228" font-size="15" fill="#cfd6de" text-anchor="middle" font-weight="400">back motor</text>
+<text x="1140" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L1</text>
+<rect x="1127" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<text x="1225" y="280" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">L2</text>
+<rect x="1212" y="290" width="26" height="32" rx="3" fill="#1a1f25" stroke="#8b95a1" stroke-width="1.5" />
+<path d="M910 652L910.0 423.0Q910 414 901.0 414.0L289.0 414.0Q280 414 280.0 405.0L280 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M910 652L910.0 423.0Q910 414 901.0 414.0L289.0 414.0Q280 414 280.0 405.0L280 322" fill="none" stroke="#1d1d1f" stroke-width="7"/>
+<path d="M910 652L910.0 423.0Q910 414 901.0 414.0L289.0 414.0Q280 414 280.0 405.0L280 322" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M940 652L940.0 407.0Q940 398 931.0 398.0L504.0 398.0Q495 398 495.0 389.0L495 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M940 652L940.0 407.0Q940 398 931.0 398.0L504.0 398.0Q495 398 495.0 389.0L495 322" fill="none" stroke="#1d1d1f" stroke-width="7"/>
+<path d="M940 652L940.0 407.0Q940 398 931.0 398.0L504.0 398.0Q495 398 495.0 389.0L495 322" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M970 652L970.0 391.0Q970 382 961.0 382.0L719.0 382.0Q710 382 710.0 373.0L710 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M970 652L970.0 391.0Q970 382 961.0 382.0L719.0 382.0Q710 382 710.0 373.0L710 322" fill="none" stroke="#1d1d1f" stroke-width="7"/>
+<path d="M970 652L970.0 391.0Q970 382 961.0 382.0L719.0 382.0Q710 382 710.0 373.0L710 322" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M1110 652L1110.0 375.0Q1110 366 1101.0 366.0L934.0 366.0Q925 366 925.0 357.0L925 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M1110 652L1110.0 375.0Q1110 366 1101.0 366.0L934.0 366.0Q925 366 925.0 357.0L925 322" fill="none" stroke="#1d1d1f" stroke-width="7"/>
+<path d="M1110 652L1110.0 375.0Q1110 366 1101.0 366.0L934.0 366.0Q925 366 925.0 357.0L925 322" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M1140 652L1140 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M1140 652L1140 322" fill="none" stroke="#1d1d1f" stroke-width="7"/>
+<path d="M1140 652L1140 322" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M1000 652L1000.0 635.0Q1000 626 1009.0 626.0L1071.0 626.0Q1080 626 1080.0 635.0L1080 652" fill="none" stroke="#fff" stroke-width="9"/><path d="M1000 652L1000.0 635.0Q1000 626 1009.0 626.0L1071.0 626.0Q1080 626 1080.0 635.0L1080 652" fill="none" stroke="#1d1d1f" stroke-width="7"/>
+<path d="M1000 652L1000.0 635.0Q1000 626 1009.0 626.0L1071.0 626.0Q1080 626 1080.0 635.0L1080 652" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M430 652L430.0 455.0Q430 446 421.0 446.0L374.0 446.0Q365 446 365.0 437.0L365 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M430 652L430.0 455.0Q430 446 421.0 446.0L374.0 446.0Q365 446 365.0 437.0L365 322" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M460 652L460.0 455.0Q460 446 469.0 446.0L571.0 446.0Q580 446 580.0 437.0L580 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M460 652L460.0 455.0Q460 446 469.0 446.0L571.0 446.0Q580 446 580.0 437.0L580 322" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M490 652L490.0 471.0Q490 462 499.0 462.0L786.0 462.0Q795 462 795.0 453.0L795 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M490 652L490.0 471.0Q490 462 499.0 462.0L786.0 462.0Q795 462 795.0 453.0L795 322" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M620 652L620.0 487.0Q620 478 629.0 478.0L1001.0 478.0Q1010 478 1010.0 469.0L1010 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M620 652L620.0 487.0Q620 478 629.0 478.0L1001.0 478.0Q1010 478 1010.0 469.0L1010 322" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M650 652L650.0 503.0Q650 494 659.0 494.0L1216.0 494.0Q1225 494 1225.0 485.0L1225 322" fill="none" stroke="#fff" stroke-width="9"/><path d="M650 652L650.0 503.0Q650 494 659.0 494.0L1216.0 494.0Q1225 494 1225.0 485.0L1225 322" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M125 890L125.0 110.0Q125 101 134.0 101.0L302 101" fill="none" stroke="#fff" stroke-width="9"/><path d="M125 890L125.0 110.0Q125 101 134.0 101.0L302 101" fill="none" stroke="#1f9d4d" stroke-width="4.5"/>
+<path d="M343 101L517 101" fill="none" stroke="#fff" stroke-width="9"/><path d="M343 101L517 101" fill="none" stroke="#1f9d4d" stroke-width="4.5"/>
+<path d="M558 101L732 101" fill="none" stroke="#fff" stroke-width="9"/><path d="M558 101L732 101" fill="none" stroke="#1f9d4d" stroke-width="4.5"/>
+<path d="M773 101L947 101" fill="none" stroke="#fff" stroke-width="9"/><path d="M773 101L947 101" fill="none" stroke="#1f9d4d" stroke-width="4.5"/>
+<path d="M988 101L1162 101" fill="none" stroke="#fff" stroke-width="9"/><path d="M988 101L1162 101" fill="none" stroke="#1f9d4d" stroke-width="4.5"/>
+<path d="M520 652L520.0 635.0Q520 626 529.0 626.0L581.0 626.0Q590 626 590.0 635.0L590 652" fill="none" stroke="#fff" stroke-width="9"/><path d="M520 652L520.0 635.0Q520 626 529.0 626.0L581.0 626.0Q590 626 590.0 635.0L590 652" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M710 652L710.0 639.0Q710 630 719.0 630.0L761.0 630.0Q770 630 770.0 639.0L770.0 746.0Q770 755 779.0 755.0L1385 755" fill="none" stroke="#fff" stroke-width="9"/><path d="M710 652L710.0 639.0Q710 630 719.0 630.0L761.0 630.0Q770 630 770.0 639.0L770.0 746.0Q770 755 779.0 755.0L1385 755" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M680 652L680.0 623.0Q680 614 689.0 614.0L777.0 614.0Q786 614 786.0 623.0L786.0 730.0Q786 739 795.0 739.0L1326.0 739.0Q1335 739 1335.0 748.0L1335.0 976.0Q1335 985 1344.0 985.0L1385 985" fill="none" stroke="#fff" stroke-width="9"/><path d="M680 652L680.0 623.0Q680 614 689.0 614.0L777.0 614.0Q786 614 786.0 623.0L786.0 730.0Q786 739 795.0 739.0L1326.0 739.0Q1335 739 1335.0 748.0L1335.0 976.0Q1335 985 1344.0 985.0L1385 985" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M190 925L660 925" fill="none" stroke="#fff" stroke-width="9"/><path d="M190 925L660 925" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M365 925L365.0 635.0Q365 626 374.0 626.0L391.0 626.0Q400 626 400.0 635.0L400 652" fill="none" stroke="#fff" stroke-width="9"/><path d="M365 925L365.0 635.0Q365 626 374.0 626.0L391.0 626.0Q400 626 400.0 635.0L400 652" fill="none" stroke="#1d1d1f" stroke-width="4.5"/>
+<path d="M190 1010L262 1010" fill="none" stroke="#fff" stroke-width="9"/><path d="M190 1010L262 1010" fill="none" stroke="#e07b00" stroke-width="4.5"/>
+<path d="M350 1010L412 1010" fill="none" stroke="#fff" stroke-width="9"/><path d="M350 1010L412 1010" fill="none" stroke="#1f55d6" stroke-width="4.5"/>
+<path d="M500 1010L655 1010" fill="none" stroke="#fff" stroke-width="9"/><path d="M500 1010L655 1010" fill="none" stroke="#1f55d6" stroke-width="4.5"/>
+<path d="M870 985L1126.0 985.0Q1135 985 1135.0 976.0L1135.0 871.0Q1135 862 1144.0 862.0L1161.0 862.0Q1170 862 1170.0 871.0L1170 888" fill="none" stroke="#fff" stroke-width="9"/><path d="M870 985L1126.0 985.0Q1135 985 1135.0 976.0L1135.0 871.0Q1135 862 1144.0 862.0L1161.0 862.0Q1170 862 1170.0 871.0L1170 888" fill="none" stroke="#1f55d6" stroke-width="4.5"/>
+<path d="M1200 888L1200.0 819.0Q1200 810 1209.0 810.0L1385 810" fill="none" stroke="#fff" stroke-width="9"/><path d="M1200 888L1200.0 819.0Q1200 810 1209.0 810.0L1385 810" fill="none" stroke="#1f55d6" stroke-width="4.5"/>
+<path d="M1230 888L1230.0 871.0Q1230 862 1239.0 862.0L1280.0 862.0Q1289 862 1289.0 871.0L1289.0 1076.0Q1289 1085 1298.0 1085.0L1385 1085" fill="none" stroke="#fff" stroke-width="9"/><path d="M1230 888L1230.0 871.0Q1230 862 1239.0 862.0L1280.0 862.0Q1289 862 1289.0 871.0L1289.0 1076.0Q1289 1085 1298.0 1085.0L1385 1085" fill="none" stroke="#1f55d6" stroke-width="4.5"/>
+<path d="M815 870L815.0 809.0Q815 800 824.0 800.0L836.0 800.0Q845 800 845.0 791.0L845.0 635.0Q845 626 854.0 626.0L871.0 626.0Q880 626 880.0 635.0L880 652" fill="none" stroke="#fff" stroke-width="9"/><path d="M815 870L815.0 809.0Q815 800 824.0 800.0L836.0 800.0Q845 800 845.0 791.0L845.0 635.0Q845 626 854.0 626.0L871.0 626.0Q880 626 880.0 635.0L880 652" fill="none" stroke="#d42a2a" stroke-width="4.5"/>
+<path d="M862 905L862.0 857.0Q862 848 871.0 848.0L925 848" fill="none" stroke="#fff" stroke-width="9"/><path d="M862 905L862.0 857.0Q862 848 871.0 848.0L925 848" fill="none" stroke="#d42a2a" stroke-width="4.5"/>
+<rect x="918" y="837" width="26" height="22" rx="4" fill="#ffd43b" stroke="#8a6d00" stroke-width="1.5" />
+<circle cx="365" cy="925" r="9" fill="#1d1d1f"/>
+<text x="378" y="950" font-size="14" fill="#444" text-anchor="start" font-weight="400">soldered joint</text>
+<rect x="282" y="86" width="81" height="30" rx="3" fill="#cfd4d9" stroke="#7c858e" stroke-width="1.5" />
+<circle cx="302" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M297 101h10M302 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<circle cx="343" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M338 101h10M343 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<text x="322" y="131" font-size="12.5" fill="#7ee2a0" text-anchor="middle" font-weight="700">ground screws</text>
+<rect x="497" y="86" width="81" height="30" rx="3" fill="#cfd4d9" stroke="#7c858e" stroke-width="1.5" />
+<circle cx="517" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M512 101h10M517 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<circle cx="558" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M553 101h10M558 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<text x="537" y="131" font-size="12.5" fill="#7ee2a0" text-anchor="middle" font-weight="700">ground screws</text>
+<rect x="712" y="86" width="81" height="30" rx="3" fill="#cfd4d9" stroke="#7c858e" stroke-width="1.5" />
+<circle cx="732" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M727 101h10M732 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<circle cx="773" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M768 101h10M773 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<text x="752" y="131" font-size="12.5" fill="#7ee2a0" text-anchor="middle" font-weight="700">ground screws</text>
+<rect x="927" y="86" width="81" height="30" rx="3" fill="#cfd4d9" stroke="#7c858e" stroke-width="1.5" />
+<circle cx="947" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M942 101h10M947 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<circle cx="988" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M983 101h10M988 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<text x="967" y="131" font-size="12.5" fill="#7ee2a0" text-anchor="middle" font-weight="700">ground screws</text>
+<rect x="1142" y="86" width="81" height="30" rx="3" fill="#cfd4d9" stroke="#7c858e" stroke-width="1.5" />
+<circle cx="1162" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M1157 101h10M1162 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<circle cx="1203" cy="101" r="10" fill="#f4f6f8" stroke="#6d757d" stroke-width="2"/><path d="M1198 101h10M1203 96v10" stroke="#6d757d" stroke-width="2.5"/>
+<text x="1182" y="131" font-size="12.5" fill="#7ee2a0" text-anchor="middle" font-weight="700">ground screws</text>
+<text x="1300" y="106" font-size="15" fill="#1f9d4d" text-anchor="start" font-weight="700">ground: one drive to the next</text>
+<rect x="380" y="652" width="160" height="62" rx="6" fill="#eef1f4" stroke="#9aa3ad" stroke-width="1.5" />
+<rect x="389" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="400" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="419" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="430" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="449" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="460" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="479" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="490" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="509" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="520" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<text x="460.0" y="734" font-size="15" fill="#1d1d1f" text-anchor="middle" font-weight="700">Neutral 1</text>
+<rect x="570" y="652" width="160" height="62" rx="6" fill="#eef1f4" stroke="#9aa3ad" stroke-width="1.5" />
+<rect x="579" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="590" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="609" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="620" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="639" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="650" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="669" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="680" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<rect x="699" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="710" cy="661" r="5" fill="#1d1d1f" stroke="#777"/>
+<text x="650.0" y="734" font-size="15" fill="#1d1d1f" text-anchor="middle" font-weight="700">Neutral 2</text>
+<rect x="860" y="652" width="160" height="62" rx="6" fill="#eef1f4" stroke="#9aa3ad" stroke-width="1.5" />
+<rect x="869" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="880" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<rect x="899" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="910" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<rect x="929" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="940" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<rect x="959" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="970" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<rect x="989" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1000" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<text x="940.0" y="734" font-size="15" fill="#d42a2a" text-anchor="middle" font-weight="700">240 V hot 1</text>
+<rect x="1060" y="652" width="160" height="62" rx="6" fill="#eef1f4" stroke="#9aa3ad" stroke-width="1.5" />
+<rect x="1069" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1080" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<rect x="1099" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1110" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<rect x="1129" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1140" cy="661" r="5" fill="#d42a2a" stroke="#777"/>
+<rect x="1159" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1170" cy="661" r="5" fill="#fff" stroke="#777"/>
+<rect x="1189" y="672" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1200" cy="661" r="5" fill="#fff" stroke="#777"/>
+<text x="1140.0" y="734" font-size="15" fill="#d42a2a" text-anchor="middle" font-weight="700">240 V hot 2</text>
+<rect x="1150" y="888" width="100" height="62" rx="6" fill="#eef1f4" stroke="#9aa3ad" stroke-width="1.5" />
+<rect x="1159" y="908" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1170" cy="897" r="5" fill="#1f55d6" stroke="#777"/>
+<rect x="1189" y="908" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1200" cy="897" r="5" fill="#1f55d6" stroke="#777"/>
+<rect x="1219" y="908" width="22" height="36" rx="4" fill="#ff8a1f" stroke="none" stroke-width="2" />
+<circle cx="1230" cy="897" r="5" fill="#1f55d6" stroke="#777"/>
+<text x="1200.0" y="970" font-size="15" fill="#1f55d6" text-anchor="middle" font-weight="700">120 V split</text>
+<rect x="60" y="890" width="130" height="170" rx="8" fill="#26282c" stroke="none" stroke-width="2" />
+<rect x="74" y="925" width="78" height="90" rx="10" fill="#0e0f11" stroke="#555" stroke-width="2" />
+<rect x="96" y="940" width="30" height="9" rx="2" fill="#c9ced4" stroke="none" stroke-width="2" />
+<rect x="96" y="965" width="30" height="9" rx="2" fill="#c9ced4" stroke="none" stroke-width="2" />
+<rect x="96" y="990" width="30" height="9" rx="2" fill="#c9ced4" stroke="none" stroke-width="2" />
+<text x="125" y="912" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">G</text>
+<text x="177" y="930" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">N</text>
+<text x="177" y="1016" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">L</text>
+<text x="125" y="1084" font-size="16" fill="#222" text-anchor="middle" font-weight="700">Wall plug inlet</text>
+<text x="125" y="1104" font-size="14" fill="#555" text-anchor="middle" font-weight="400">120 V, 3-prong</text>
+<rect x="262" y="980" width="88" height="60" rx="8" fill="#fff" stroke="#444" stroke-width="2" />
+<text x="306" y="1016" font-size="16" fill="#222" text-anchor="middle" font-weight="700">Switch</text>
+<rect x="412" y="980" width="88" height="60" rx="8" fill="#fff" stroke="#444" stroke-width="2" />
+<text x="456" y="1016" font-size="16" fill="#222" text-anchor="middle" font-weight="700">Breaker</text>
+<circle cx="760" cy="965" r="128" fill="#b9c0c7" stroke="#6d757d" stroke-width="2.5"/>
+<path d="M816.0 965.0L885.8 972.6" stroke="#8d969f" stroke-width="2"/>
+<path d="M815.7 970.9L884.3 985.7" stroke="#e6eaee" stroke-width="3"/>
+<path d="M814.8 976.6L881.5 998.5" stroke="#8d969f" stroke-width="2"/>
+<path d="M813.3 982.3L877.3 1011.1" stroke="#e6eaee" stroke-width="3"/>
+<path d="M811.2 987.8L871.8 1023.1" stroke="#8d969f" stroke-width="2"/>
+<path d="M808.5 993.0L865.1 1034.4" stroke="#e6eaee" stroke-width="3"/>
+<path d="M805.3 997.9L857.3 1045.0" stroke="#8d969f" stroke-width="2"/>
+<path d="M801.6 1002.5L848.4 1054.8" stroke="#e6eaee" stroke-width="3"/>
+<path d="M797.5 1006.6L838.5 1063.5" stroke="#8d969f" stroke-width="2"/>
+<path d="M792.9 1010.3L827.8 1071.2" stroke="#e6eaee" stroke-width="3"/>
+<path d="M788.0 1013.5L816.3 1077.7" stroke="#8d969f" stroke-width="2"/>
+<path d="M782.8 1016.2L804.3 1083.0" stroke="#e6eaee" stroke-width="3"/>
+<path d="M777.3 1018.3L791.7 1087.0" stroke="#8d969f" stroke-width="2"/>
+<path d="M771.6 1019.8L778.8 1089.6" stroke="#e6eaee" stroke-width="3"/>
+<path d="M765.9 1020.7L765.6 1090.9" stroke="#8d969f" stroke-width="2"/>
+<path d="M760.0 1021.0L752.4 1090.8" stroke="#e6eaee" stroke-width="3"/>
+<path d="M754.1 1020.7L739.3 1089.3" stroke="#8d969f" stroke-width="2"/>
+<path d="M748.4 1019.8L726.5 1086.5" stroke="#e6eaee" stroke-width="3"/>
+<path d="M742.7 1018.3L713.9 1082.3" stroke="#8d969f" stroke-width="2"/>
+<path d="M737.2 1016.2L701.9 1076.8" stroke="#e6eaee" stroke-width="3"/>
+<path d="M732.0 1013.5L690.6 1070.1" stroke="#8d969f" stroke-width="2"/>
+<path d="M727.1 1010.3L680.0 1062.3" stroke="#e6eaee" stroke-width="3"/>
+<path d="M722.5 1006.6L670.2 1053.4" stroke="#8d969f" stroke-width="2"/>
+<path d="M718.4 1002.5L661.5 1043.5" stroke="#e6eaee" stroke-width="3"/>
+<path d="M714.7 997.9L653.8 1032.8" stroke="#8d969f" stroke-width="2"/>
+<path d="M711.5 993.0L647.3 1021.3" stroke="#e6eaee" stroke-width="3"/>
+<path d="M708.8 987.8L642.0 1009.3" stroke="#8d969f" stroke-width="2"/>
+<path d="M706.7 982.3L638.0 996.7" stroke="#e6eaee" stroke-width="3"/>
+<path d="M705.2 976.6L635.4 983.8" stroke="#8d969f" stroke-width="2"/>
+<path d="M704.3 970.9L634.1 970.6" stroke="#e6eaee" stroke-width="3"/>
+<path d="M704.0 965.0L634.2 957.4" stroke="#8d969f" stroke-width="2"/>
+<path d="M704.3 959.1L635.7 944.3" stroke="#e6eaee" stroke-width="3"/>
+<path d="M705.2 953.4L638.5 931.5" stroke="#8d969f" stroke-width="2"/>
+<path d="M706.7 947.7L642.7 918.9" stroke="#e6eaee" stroke-width="3"/>
+<path d="M708.8 942.2L648.2 906.9" stroke="#8d969f" stroke-width="2"/>
+<path d="M711.5 937.0L654.9 895.6" stroke="#e6eaee" stroke-width="3"/>
+<path d="M714.7 932.1L662.7 885.0" stroke="#8d969f" stroke-width="2"/>
+<path d="M718.4 927.5L671.6 875.2" stroke="#e6eaee" stroke-width="3"/>
+<path d="M722.5 923.4L681.5 866.5" stroke="#8d969f" stroke-width="2"/>
+<path d="M727.1 919.7L692.2 858.8" stroke="#e6eaee" stroke-width="3"/>
+<path d="M732.0 916.5L703.7 852.3" stroke="#8d969f" stroke-width="2"/>
+<path d="M737.2 913.8L715.7 847.0" stroke="#e6eaee" stroke-width="3"/>
+<path d="M742.7 911.7L728.3 843.0" stroke="#8d969f" stroke-width="2"/>
+<path d="M748.4 910.2L741.2 840.4" stroke="#e6eaee" stroke-width="3"/>
+<path d="M754.1 909.3L754.4 839.1" stroke="#8d969f" stroke-width="2"/>
+<path d="M760.0 909.0L767.6 839.2" stroke="#e6eaee" stroke-width="3"/>
+<path d="M765.9 909.3L780.7 840.7" stroke="#8d969f" stroke-width="2"/>
+<path d="M771.6 910.2L793.5 843.5" stroke="#e6eaee" stroke-width="3"/>
+<path d="M777.3 911.7L806.1 847.7" stroke="#8d969f" stroke-width="2"/>
+<path d="M782.8 913.8L818.1 853.2" stroke="#e6eaee" stroke-width="3"/>
+<path d="M788.0 916.5L829.4 859.9" stroke="#8d969f" stroke-width="2"/>
+<path d="M792.9 919.7L840.0 867.7" stroke="#e6eaee" stroke-width="3"/>
+<path d="M797.5 923.4L849.8 876.6" stroke="#8d969f" stroke-width="2"/>
+<path d="M801.6 927.5L858.5 886.5" stroke="#e6eaee" stroke-width="3"/>
+<path d="M805.3 932.1L866.2 897.2" stroke="#8d969f" stroke-width="2"/>
+<path d="M808.5 937.0L872.7 908.7" stroke="#e6eaee" stroke-width="3"/>
+<path d="M811.2 942.2L878.0 920.7" stroke="#8d969f" stroke-width="2"/>
+<path d="M813.3 947.7L882.0 933.3" stroke="#e6eaee" stroke-width="3"/>
+<path d="M814.8 953.4L884.6 946.2" stroke="#8d969f" stroke-width="2"/>
+<path d="M815.7 959.1L885.9 959.4" stroke="#e6eaee" stroke-width="3"/>
+<circle cx="760" cy="965" r="55" fill="#c8453d" stroke="#6d757d" stroke-width="2.5"/>
+<text x="760" y="962" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">800 W</text>
+<text x="760" y="982" font-size="14" fill="#fff" text-anchor="middle" font-weight="400">transformer</text>
+<circle cx="642" cy="925" r="9" fill="#1d1d1f" stroke="#fff" stroke-width="2"/>
+<circle cx="642" cy="1010" r="9" fill="#1f55d6" stroke="#fff" stroke-width="2"/>
+<circle cx="877" cy="985" r="9" fill="#1f55d6" stroke="#fff" stroke-width="2"/>
+<circle cx="815" cy="858" r="9" fill="#d42a2a" stroke="#fff" stroke-width="2"/>
+<circle cx="862" cy="892" r="9" fill="#d42a2a" stroke="#fff" stroke-width="2"/>
+<text x="626" y="914" font-size="14" fill="#1d1d1f" text-anchor="end" font-weight="700">black</text>
+<text x="626" y="1032" font-size="14" fill="#1f55d6" text-anchor="end" font-weight="700">blue 1</text>
+<text x="900" y="1007" font-size="14" fill="#1f55d6" text-anchor="start" font-weight="700">blue 2</text>
+<text x="803" y="830" font-size="14" fill="#d42a2a" text-anchor="end" font-weight="700">red 1</text>
+<text x="952" y="853" font-size="14" fill="#d42a2a" text-anchor="start" font-weight="700">red 2: not used, cap the end</text>
+<rect x="1385" y="715" width="270" height="125" rx="8" fill="#fff" stroke="#444" stroke-width="2" />
+<text x="1540" y="765" font-size="20" fill="#222" text-anchor="middle" font-weight="700">12 V board</text>
+<text x="1540" y="797" font-size="16" fill="#222" text-anchor="middle" font-weight="400">→ TB6600 → Upper motor</text>
+<text x="1394" y="760" font-size="15" fill="#222" text-anchor="start" font-weight="700">N</text>
+<text x="1394" y="815" font-size="15" fill="#222" text-anchor="start" font-weight="700">L</text>
+<rect x="1385" y="920" width="270" height="190" rx="8" fill="#fff" stroke="#444" stroke-width="2" />
+<text x="1540" y="952" font-size="20" fill="#222" text-anchor="middle" font-weight="700">Outlet</text>
+<rect x="1504" y="970" width="72" height="72" rx="8" fill="#f1f1f1" stroke="#777"/><rect x="1523" y="996" width="6" height="20" fill="#333"/><rect x="1551" y="996" width="6" height="20" fill="#333"/>
+<text x="1540" y="1068" font-size="16" fill="#222" text-anchor="middle" font-weight="400">→ 5 V USB charger</text>
+<text x="1540" y="1090" font-size="16" fill="#222" text-anchor="middle" font-weight="400">→ ESP32</text>
+<text x="1394" y="990" font-size="15" fill="#222" text-anchor="start" font-weight="700">N</text>
+<text x="1394" y="1090" font-size="15" fill="#222" text-anchor="start" font-weight="700">L</text>
+<path d="M30 1192h34" stroke="#d42a2a" stroke-width="6"/>
+<text x="72" y="1197" font-size="16" fill="#222" text-anchor="start" font-weight="400">240 V hot</text>
+<path d="M175 1192h34" stroke="#1d1d1f" stroke-width="8"/>
+<path d="M176.5 1192h31" stroke="#fff" stroke-width="5"/>
+<text x="217" y="1197" font-size="16" fill="#222" text-anchor="start" font-weight="400">240 V hot, to the drives</text>
+<path d="M425 1192h34" stroke="#1f55d6" stroke-width="6"/>
+<text x="467" y="1197" font-size="16" fill="#222" text-anchor="start" font-weight="400">120 V hot, switched</text>
+<path d="M645 1192h34" stroke="#e07b00" stroke-width="6"/>
+<text x="687" y="1197" font-size="16" fill="#222" text-anchor="start" font-weight="400">120 V hot, before the switch</text>
+<path d="M925 1192h34" stroke="#1d1d1f" stroke-width="6"/>
+<text x="967" y="1197" font-size="16" fill="#222" text-anchor="start" font-weight="400">neutral (0 V)</text>
+<path d="M1095 1192h34" stroke="#1f9d4d" stroke-width="6"/>
+<text x="1137" y="1197" font-size="16" fill="#222" text-anchor="start" font-weight="400">ground</text>
+<text x="30" y="1254" font-size="16" fill="#555" text-anchor="start" font-weight="400">Wires only connect at a dot, a screw or a lever nut. Crossing lines do not touch.</text>
+<text x="30" y="1228" font-size="16" fill="#222" text-anchor="start" font-weight="700">On the drives: hot goes to L1, neutral to L2. The terminal marked N⊖ is not neutral. Never put a wire from this diagram in it.</text>
+</svg>

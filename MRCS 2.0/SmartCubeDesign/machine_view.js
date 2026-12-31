@@ -65,8 +65,8 @@ $("notes").innerHTML = `
 <li><b>Cord:</b> use a 3-prong desktop PC cord (SJT, 300 V insulation), not the 2-wire laptop cord. The drives need ground.
   The plug's middle pin must be wired straight through to the drives' ground; check it with a multimeter.</li>
 <li><b>Power box:</b> drop the transformer in, slide the plug's flange down its groove, put the switch and breaker in the lid, then screw the lid on
-  with 4 × M4 × 20 + nuts: slide the nuts into the slots in the corner posts first, before the lid goes on. Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
-  The wall under the plug comes off with 2 × M3 × 20 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
+  with 4 × M5 × 25 (they cut their own thread). Hold the box down with 4 × #10 × 1" wood screws and the transformer with its own dish and middle bolt.
+  The wall under the plug comes off with 2 × M4 × 16 screws, to reach the wire joints. Pull the cord out before opening anything.</li>
 <li><b>Splitting:</b> inside the power box, no separate electrical box. 240 V and 0 V each go to all 5 drives. Ground goes from the plug to one drive's ground screw, then from drive to drive.
   Lever nuts: 2 linked for red 1 (white wires to the drives; red 2 is not used, cap its end because it is live), 2 linked for neutral, and a 3-way for blue 2 (12 V board, outlet).
   See <a href="wiring/power_wiring.svg">the wiring diagram</a>. First measure that the two blues match each other. The 13 wires (11 to the drives, 2 to the 12 V board) leave through the slot at the back</li>
@@ -127,8 +127,7 @@ $("notes").innerHTML = `
 <ul>
 <li>Servo flanges: 20 × M5 × 25 + nuts. servo_drive: 5 × M5 × 20 socket (no washers), 5 × M3 × 12 + nuts.</li>
 <li>Side brackets: 16 × M5 × 25 into threaded inserts or T-nuts in the wood (they come out to load the cube; wood screws wear the holes out).</li>
-<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 6 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M3 × 16 + nuts for the TB6600's oval slots (nuts in the channels on the outside of the pillar), 4 × M2.5 × 12 + nuts for the LCD and 4 × M2.5 × 16 + nuts for the joystick (heads on top of the panel, nuts under the boards).</li>
-<li>Power box: 4 × M4 × 20 + nuts for the lid, 2 × M3 × 20 + nuts for the wall under the plug (nuts pressed into the pockets inside), 2 × M3 × 20 + nuts for the outlet frame.</li>
+<li>NEMA bridge: 4 × M5 × 25 + nuts. Stepper: 4 × M3 × 8. Cradle: 6 × #10 × 1" wood screws; base ring: 6 × #10 × ¾" flat-head. Drives: screwed straight to the board through their own holes. Console: 2 × #10 × 1" wood screws down through the right pillar, 2 × M3 × 16 + nuts for the TB6600's oval slots (nuts in the channels on the outside of the pillar), 4 × M3 × 6 for the LCD (longer ones poke through the panel), 4 × M3 × 8 for the joystick.</li>
 <li>Felt pads (0.5 mm) between each side servo and its block.</li>
 <li>4 × Wago 221-415, 1 × Wago 221-413, about 3 m of 14 AWG (black, white, green), 3-prong cord, 12 V 2 A adapter (board only), 5 V USB charger.</li>
 </ul>`;
